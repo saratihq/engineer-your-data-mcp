@@ -73,7 +73,7 @@
 <tr><td>Call sites of one event send different properties (off by default)</td><td>info</td><td>code</td></tr>
 <tr><td>A name that can’t be determined without running the code</td><td>info</td><td>code</td></tr>
 </tbody></table></div>
-<p>The command exits with 1 when a finding reaches the severity you fail on (errors, by default), so CI can stop a pull request. Known findings can be left out with an <code>ignore</code> entry that keeps its reason, a <code>tracking-audit-ignore</code> comment on a call, or a baseline: a report from an earlier run whose findings no longer count. Findings are matched by a fingerprint of the rule, event, property and destination, never line numbers, so moving code doesn’t make old findings new. Every report counts what was left out, so a quiet report stays explainable.</p>
+<p>The command exits with 1 when a finding reaches the severity you fail on (errors, by default), so CI can stop a pull request. Known findings can be left out with an <code>ignore</code> entry that keeps its reason, a <code>tracking-audit-ignore</code> comment on a call, or a baseline: a report from an earlier run whose findings no longer count. Findings are matched by a fingerprint of the rule, event, property and destination, never line numbers, so code shifting in a file, or a call moving to another file, doesn’t make old findings new. The one exception is a name that can’t be determined, which is tied to its call’s file. Every report counts what was left out, so a quiet report stays explainable.</p>
 
 <h2>What wasn’t checked</h2>
 <p>A thin report should never look like a clean one. Each report says, per repo: the files scanned, the call sites and wrappers found, files in languages TrackCheck doesn’t read (counted by extension), files that failed to parse, analytics packages imported with no recognized call, and candidate wrappers. When no tracking call is found at all, the report opens with a warning that nothing in code was checked.</p>
@@ -81,14 +81,14 @@
 <h2 id="accuracy">Accuracy</h2>
 <p>Accuracy is measured, not assumed: an evaluation harness runs TrackCheck over pinned commits of open-source codebases and compares its results with call sites labelled by hand.</p>
 <div class="table"><table>
-<thead><tr><th>Repos</th><th class="num">Labelled calls</th><th class="num">First run</th><th class="num">With wrappers declared</th><th class="num">Precision</th></tr></thead>
+<thead><tr><th>Repos</th><th class="num">Labelled calls</th><th class="num">First run</th><th class="num">With wrappers declared</th><th class="num">Precision (first run)</th></tr></thead>
 <tbody>
 <tr><td><strong>Blind:</strong> papermark, lobehub, mattermost</td><td class="num">146</td><td class="num"><strong>63.0%</strong></td><td class="num">90.4%</td><td class="num">100.0%</td></tr>
 <tr><td>Held out, then used for tuning: budibase, cal.diy, formbricks</td><td class="num">155</td><td class="num">96.8%</td><td class="num">96.8%</td><td class="num">100.0%</td></tr>
 <tr><td>Development: n8n, Appsmith, Hoppscotch, Langfuse, Chatwoot, Documenso, Infisical</td><td class="num">516</td><td class="num">86.6%</td><td class="num">99.0%</td><td class="num">99.8%</td></tr>
 <tr><td>All 13</td><td class="num">817</td><td class="num">84.3%</td><td class="num">97.1%</td><td class="num">99.9%</td></tr>
 </tbody></table></div>
-<p><strong>First run</strong> is the share of labelled calls found with no configuration, as right after <code>audit init</code>. <strong>With wrappers declared</strong> adds the wrapper entries the report suggests. <strong>Precision</strong> is the share of reported calls that are real. Every call found was given the right event name.</p>
+<p><strong>First run</strong> is the share of labelled calls found with no configuration, as right after <code>audit init</code>. <strong>With wrappers declared</strong> adds the wrapper entries the report suggests. <strong>Precision</strong> is the share of reported calls that are real; with wrappers declared it is 96.4% on the blind set and 99.1% across all 13 repos, because some calls are then reported at their callers rather than where they were labelled. Every call found, with or without declared wrappers, was given the right event name.</p>
 <p>The blind row is the number to quote: those repos were labelled, and the labels committed, before TrackCheck ever ran on them, and nothing has been tuned on them since. Its first-run recall is low because one repo sends every event through its vendor’s own analytics package, which TrackCheck doesn’t know: the first run finds none of those calls and names the package’s functions as candidate wrappers instead.</p>
 <p>What the numbers don’t cover:</p>
 <ul>
@@ -102,9 +102,9 @@
 
 <h2>What it sends, and where</h2>
 <ul>
-<li><strong>The command line</strong> makes no network calls. It reads the repos, plan and exports its config names, and writes only the reports you ask for. Its DuckDB engine runs without extensions, so reading exports downloads nothing.</li>
+<li><strong>The command line</strong> makes no network calls once <code>npx</code> has downloaded it from npm. It reads the repos, plan and exports its config names, and writes only the reports you ask for. Its DuckDB engine runs without extensions, so reading exports downloads nothing.</li>
 <li><strong>The GitHub Action</strong> builds TrackCheck from its own source with packages from npm, uploads findings to GitHub code scanning where the repository has it, and posts its comment. It never fails a run because a comment couldn’t be posted.</li>
-<li><strong>The MCP server</strong> can only read and write inside the workspace folder you give it. The SQL your assistant writes can’t reach files outside it.</li>
+<li><strong>The MCP server</strong> can only read and write inside the workspace folder you give it; the SQL your assistant writes can’t reach files outside it. On first start it downloads DuckDB’s Excel extension once, from DuckDB. Its <code>fetch_api_data</code> tool calls the HTTP APIs you or your assistant name, with credentials read from environment variables. What its tools return goes into your conversation, which your assistant sends to its model provider.</li>
 </ul>
 <p>Nothing is sent to Sarati. There is no account and no API key.</p>
 

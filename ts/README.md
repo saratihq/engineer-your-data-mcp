@@ -493,7 +493,7 @@ What the numbers do not cover:
 
 The Python server passed whole datasets through tool arguments. This version passes references, so it handles large files without filling the context window. Tool mapping:
 
-| 0.1.x (Python) | 0.2+ (npm) |
+| 0.1.x (Python, `engineer-your-data` on PyPI) | `@sarati/trackcheck` (npm) |
 |---|---|
 | `read_file`, `file_info`, `analyze_data_schema` | `describe_data`, `read_rows` |
 | `filter_data`, `aggregate_data`, `join_data`, `pivot_data`, `clean_data`, `execute_tool_chain` | `query` (+ `save_as` to chain) |

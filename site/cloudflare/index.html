@@ -33,7 +33,7 @@
 <div class="pr-bar"><b>github-actions</b> commented on <b>Add team invites #128</b></div>
 <div class="pr-body">
 <p class="note small">Only findings this pull request adds are listed; those already on <code>main</code> are left out.</p>
-<h3>Tracking audit</h3>
+<p class="pr-title"><strong>Tracking audit</strong></p>
 <p class="summary"><strong>1 error, 1 warning, 1 info</strong> · 3 new since baseline (5 already known) · 14 call sites (11 distinct events, 0 unresolved) · 12 planned events</p>
 <ul>
 <li><span class="tag bad">Error</span><code>count</code> on <code>Invite Sent</code> is sent as string (1 call site), but the plan expects a number. <strong>Fix:</strong> Send <code>count</code> as a number.<span class="where">web/src/features/team/invite.ts:40</span></li>
@@ -61,8 +61,8 @@
 <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6M9 14h6"/></svg><strong>Unplanned events</strong><span>Code sends an event the plan doesn’t define, or one it marks deprecated.</span><span class="needs">Needs a plan</span></li>
 <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 14h6"/></svg><strong>Planned events nobody sends</strong><span>An event in the plan that no call site in your code sends.</span><span class="needs">Needs a plan</span></li>
 <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H7a2 2 0 0 0-2 2v4l-2 2 2 2v4a2 2 0 0 0 2 2h1"/><path d="M16 4h1a2 2 0 0 1 2 2v4l2 2-2 2v4a2 2 0 0 1-2 2h-1"/></svg><strong>Wrong properties</strong><span>A required property left out, a number sent as a string, a value the plan doesn’t allow.</span><span class="needs">Needs a plan</span></li>
-<li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/></svg><strong>Events that never arrive</strong><span>Planned events missing from your exported data, and events arriving that no code sends.</span><span class="needs">Needs event data</span></li>
-<li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg><strong>Type drift in real data</strong><span>A property that arrives as a string in most events and a number in some, or goes missing.</span><span class="needs">Needs event data</span></li>
+<li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/></svg><strong>Events that never arrive</strong><span>Planned events missing from your exported data, and events arriving that no code sends.</span><span class="needs">Needs event data (and a plan, for planned events)</span></li>
+<li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg><strong>Type drift in real data</strong><span>A property that arrives as a string in most events and a number in some, or, when your plan marks it required, goes missing.</span><span class="needs">Needs event data</span></li>
 <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V5h16v2"/><path d="M9 19h6"/><path d="M12 5v14"/></svg><strong>Naming drift</strong><span>Near-duplicate names, names that break your style, and names it can’t work out.</span><span class="needs">Code only</span></li>
 </ul>
 </section>
@@ -105,7 +105,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: saratihq/engineer-your-data-mcp@v0</code></pre><p class="small muted">On pull requests it reports only the findings the pull request adds.</p></div>
+      - uses: saratihq/engineer-your-data-mcp@v0</code></pre><p class="small muted">On pull requests it reports only the findings the pull request adds. Pushes, and the pull request that adds the config, report every finding: see <a href="#faq">Questions</a> to adopt it in code that already has some.</p></div>
 <div class="panel p-claude-code"><pre class="cmd"><code>claude mcp add sarati-trackcheck -- npx -y @sarati/trackcheck --workspace /path/to/your/repo</code></pre></div>
 <div class="panel p-cursor"><p>Add to <code>~/.cursor/mcp.json</code>:</p><pre class="cmd"><code>{
   &quot;mcpServers&quot;: {
@@ -141,10 +141,10 @@ jobs:
 
 <section id="faq" class="layer">
 <h2>Questions</h2>
-<details class="faq"><summary>Does my code or data leave my machine?</summary><p>No. The audit makes no network calls and sends nothing to us: no account, no API key. It parses your code as text and never runs or installs anything from it. The GitHub Action installs its own build dependencies from npm and talks to GitHub to post its comment and code scanning results.</p></details>
+<details class="faq"><summary>Does it send my code or data anywhere?</summary><p>Not to us: there’s no account and no API key. The audit makes no network calls, parses your code as text and never runs or installs anything from it. From an AI assistant, what TrackCheck’s tools return (findings, file paths, event and property names, capped sample rows) goes into your conversation, which your assistant sends to its model provider. The GitHub Action installs its build dependencies from npm and talks to GitHub to post its comment and code scanning results.</p></details>
 <details class="faq"><summary>Do I need a tracking plan?</summary><p>No. Code alone finds naming drift, near-duplicate names and names it can’t resolve. Add a plan to catch unplanned events and wrong properties, and exported events to see what actually arrived.</p></details>
 <details class="faq"><summary>How accurate is it?</summary><p>On open-source repos labelled by hand before TrackCheck ever ran on them, a first run with no configuration found 63.0% of the tracking calls, and every call it reported in the labelled files was real. Declaring the wrappers its report suggests raised that to 90.4%. <a href="/how-it-works#accuracy">The numbers and what they leave out</a>.</p></details>
-<details class="faq"><summary>Will it fail CI on every problem we already have?</summary><p>No. On pull requests the GitHub Action compares with the base branch and reports only what the pull request adds. On the command line, record today’s findings once as a baseline, and only new ones count.</p></details>
+<details class="faq"><summary>Will it fail CI on every problem we already have?</summary><p>Not on pull requests: the GitHub Action audits the base branch too and fails only on errors the pull request adds. Two kinds of run see every finding: the pull request that first adds <code>tracking.config.yaml</code>, and pushes to <code>main</code>. To keep those green, commit a baseline (<code>npx @sarati/trackcheck audit --format json --out tracking-baseline.json</code>) and set <code>baseline: tracking-baseline.json</code> on the action, or set <code>fail-on: never</code> until the findings are fixed. On the command line, <code>--baseline</code> does the same.</p></details>
 <details class="faq"><summary>Which languages does it read?</summary><p>JavaScript and TypeScript, including JSX, TSX, Vue and Svelte components. Mobile and backend code in other languages (Swift, Kotlin, Python, …) is not read yet; the report counts those files so a thin result is never silent.</p></details>
 <details class="faq"><summary>What does it cost?</summary><p>Nothing. It’s open source under the MIT license, <a href="https://github.com/saratihq/engineer-your-data-mcp">on GitHub</a>.</p></details>
 </section>

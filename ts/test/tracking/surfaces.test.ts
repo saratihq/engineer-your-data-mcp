@@ -490,7 +490,7 @@ describe("audit command", () => {
 
     const missing = await run([], deps, dir);
     expect(missing.code).toBe(2);
-    expect(missing.stderr).toBe("error: No audit config at tracking.config.yaml. Create one with: trackcheck audit init\n");
+    expect(missing.stderr).toBe("error: No audit config at tracking.config.yaml. Create one with: npx @sarati/trackcheck audit init\n");
 
     const invalid = await run(["--config", "bad.yaml"], deps, dir);
     expect(invalid.code).toBe(2);

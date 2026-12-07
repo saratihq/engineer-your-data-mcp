@@ -6,7 +6,7 @@ import { parseArgs } from "node:util";
 import { DataEngine } from "../engine/engine.js";
 import { UserError, Workspace } from "../engine/workspace.js";
 import { log } from "../log.js";
-import { VERSION } from "../version.js";
+import { RUN, VERSION } from "../version.js";
 import { DEFAULT_CONFIG_FILE, didYouMean, displayPath, invalidConfig, loadConfig, writeStarterConfig } from "./config.js";
 import { isTestPath, VENDORED } from "./extract/files.js";
 import { extractCallsWithDiagnostics } from "./extract/index.js";
@@ -334,7 +334,7 @@ export async function loadBaseline(file: string): Promise<Baseline> {
   try {
     raw = JSON.parse(text);
   } catch (err) {
-    throw new UserError(`Baseline ${label} is not JSON (${(err as Error).message}); a baseline is a report written by \`trackcheck audit --format json\`.`);
+    throw new UserError(`Baseline ${label} is not JSON (${(err as Error).message}); a baseline is a report written by \`${RUN} audit --format json\`.`);
   }
   try {
     return parseBaseline(raw);
@@ -661,11 +661,11 @@ export async function runAuditCommand(argv: string[], io: CommandIO, deps: Parti
       // The starter scans the folder init ran in, wherever the config goes.
       const repoPath = path.relative(path.dirname(configFile), io.cwd).split(path.sep).join("/") || ".";
       await writeStarterConfig(configFile, repoPath);
-      io.stderr(`Wrote ${args.config}. Point \`repos\` at your code, then run: trackcheck audit${args.config === DEFAULT_CONFIG_FILE ? "" : ` --config ${args.config}`}\n`);
+      io.stderr(`Wrote ${args.config}. Point \`repos\` at your code, then run: ${RUN} audit${args.config === DEFAULT_CONFIG_FILE ? "" : ` --config ${args.config}`}\n`);
       return 0;
     }
     if (!(await exists(configFile, args.config))) {
-      throw new UserError(`No audit config at ${args.config}. Create one with: trackcheck audit init`);
+      throw new UserError(`No audit config at ${args.config}. Create one with: ${RUN} audit init${args.config === DEFAULT_CONFIG_FILE ? "" : ` --config ${args.config}`}`);
     }
     const progress = io.stderrIsTTY ? (message: string) => io.stderr(`${message}\n`) : undefined;
 
@@ -864,7 +864,7 @@ function isOneOf<T extends string>(value: string, options: readonly T[]): value 
 }
 
 function usage(message: string): UserError {
-  return new UserError(`${message}\nRun \`trackcheck audit --help\` for usage.`);
+  return new UserError(`${message}\nRun \`${RUN} audit --help\` for usage.`);
 }
 
 function count(n: number, noun: string): string {

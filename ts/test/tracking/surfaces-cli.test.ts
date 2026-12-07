@@ -107,7 +107,7 @@ describe("audit with a baseline", () => {
     const dir = await p.create({ ...CONFIG, "not-json.json": "{", "not-report.json": JSON.stringify({ findings: [{ severity: "error" }] }) });
     const cases: [string, RegExp][] = [
       ["missing.json", /^error: Baseline file not found: .*missing\.json\n$/],
-      ["not-json.json", /^error: Baseline .*not-json\.json is not JSON .*a baseline is a report written by `trackcheck audit --format json`/],
+      ["not-json.json", /^error: Baseline .*not-json\.json is not JSON .*a baseline is a report written by `npx @sarati\/trackcheck audit --format json`/],
       ["not-report.json", /^error: Invalid baseline .*not-report\.json: .*findings\[0\]\.rule: .*\(expected a JSON report or a list of fingerprints\)/],
     ];
     for (const [file, message] of cases) {
@@ -345,7 +345,7 @@ describe("audit calls", () => {
     const csv = await run(["calls", "--format", "csv"], fakeDeps([], { calls: CALLS }).deps, dir);
     expect(csv.stdout).toBe(callsToCsv(CALLS));
     const none = await run(["calls", "--config", "nope.yaml"], fakeDeps().deps, dir);
-    expect(none).toMatchObject({ code: 2, stderr: "error: No audit config at nope.yaml. Create one with: trackcheck audit init\n" });
+    expect(none).toMatchObject({ code: 2, stderr: "error: No audit config at nope.yaml. Create one with: npx @sarati/trackcheck audit init --config nope.yaml\n" });
   });
 
   it("groups through buildInventory for library use", () => {
@@ -406,7 +406,7 @@ describe.runIf(existsSync(CLI))("server arguments", () => {
     const result = cli(argv);
     expect(result).toMatchObject({ code: 2, stdout: "" });
     expect(result.stderr).toContain(`trackcheck: ${message}`);
-    expect(result.stderr).toContain(`\nDid you mean: trackcheck ${meant}?\n`);
+    expect(result.stderr).toContain(`\nDid you mean: npx @sarati/trackcheck ${meant}?\n`);
     expect(result.stderr).toMatch(/^Usage: trackcheck \[--workspace <dir>\]/m);
   });
 

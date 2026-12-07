@@ -52,7 +52,7 @@ figure{margin:0}
 .pr-body{padding:14px 16px 16px}
 .pr-body p,.pr-body li{max-width:none}
 .pr-body .note{margin:0 0 10px;font-style:italic;color:var(--muted)}
-.pr-body h3{margin:0 0 4px;font-size:18px}
+.pr-body .pr-title{margin:0 0 4px;font-size:18px}
 .pr-body .summary{margin:0 0 12px}
 .pr-body ul{list-style:none;margin:0;padding:0}
 .pr-body li{padding:10px 0;border-top:1px solid var(--line)}

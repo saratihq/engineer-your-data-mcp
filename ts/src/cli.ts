@@ -8,6 +8,7 @@ import { log } from "./log.js";
 import { VERSION, createServer } from "./server.js";
 import { didYouMean } from "./tracking/config.js";
 import { runAuditCommand } from "./tracking/index.js";
+import { RUN } from "./version.js";
 
 const USAGE = `Usage: trackcheck [--workspace <dir>] [--query-timeout <seconds>] [--memory-limit <size>]
        trackcheck audit [--config <file>] [--format markdown|json|sarif] [--out <file>] [--fail-on error|warning|never] [--baseline <report.json>]
@@ -27,7 +28,7 @@ ${USAGE}
   --help                     Show this help
 
   audit                      Check product analytics tracking in code against the tracking plan and exported
-                             events, for local use or CI. See: trackcheck audit --help
+                             events, for local use or CI. See: ${RUN} audit --help
 `;
 
 /** Options of the server; each takes a value. */
@@ -164,8 +165,8 @@ async function main(argv: string[]): Promise<void> {
     args = parseServerArgs(argv);
   } catch (err) {
     if (!(err instanceof UsageError)) throw err;
-    const meant = err.meant ? `Did you mean: trackcheck ${err.meant.map(shellQuote).join(" ")}?\n` : "";
-    process.stderr.write(`trackcheck: ${err.message}.\n${meant}${USAGE}Run \`trackcheck --help\` for details.\n`);
+    const meant = err.meant ? `Did you mean: ${RUN} ${err.meant.map(shellQuote).join(" ")}?\n` : "";
+    process.stderr.write(`trackcheck: ${err.message}.\n${meant}${USAGE}Run \`${RUN} --help\` for details.\n`);
     process.exitCode = 2;
     return;
   }

@@ -21,8 +21,8 @@
       "environmentVariables": [
         {
           "name": "WORKSPACE_PATH",
-          "description": "Absolute path of the only folder the server may read and write: your data, or the folder holding your repos and tracking.config.yaml",
-          "isRequired": false,
+          "description": "Absolute path of the only folder the server may read and write, such as /path/to/your/repo: your data, or a folder holding your repos and tracking.config.yaml",
+          "isRequired": true,
           "isSecret": false,
           "format": "string"
         }

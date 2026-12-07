@@ -3,6 +3,7 @@ import path from "node:path";
 import { parse } from "yaml";
 import { z } from "zod";
 import { UserError } from "../engine/workspace.js";
+import { RUN } from "../version.js";
 import { RULE_ORDER } from "./rules/catalog.js";
 import type { AuditConfig, FindingRule, NamingStyle } from "./types.js";
 
@@ -404,7 +405,7 @@ export function starterConfig(repoPath = "."): string {
 # event data) and reports where they disagree: events nobody planned, planned
 # events no code sends, properties with the wrong type, inconsistent naming.
 #
-# Run it with:   npx @sarati/trackcheck audit
+# Run it with:   ${RUN} audit
 # (add --config <this file> when it isn't ./${DEFAULT_CONFIG_FILE})
 # Paths below are relative to this file.
 

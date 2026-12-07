@@ -217,7 +217,7 @@ describe("audit init", () => {
     const dir = await p.create();
     const created = await run(["init", "--config", "ci/audit/tracking.yaml"], {}, dir);
     expect(created).toMatchObject({ code: 0, stdout: "" });
-    expect(created.stderr).toContain("Wrote ci/audit/tracking.yaml. Point `repos` at your code, then run: trackcheck audit --config ci/audit/tracking.yaml");
+    expect(created.stderr).toContain("Wrote ci/audit/tracking.yaml. Point `repos` at your code, then run: npx @sarati/trackcheck audit --config ci/audit/tracking.yaml");
     const file = path.join(dir, "ci", "audit", "tracking.yaml");
     expect(await readFile(file, "utf8")).toBe(starterConfig("../.."));
     expect((await loadConfig(file)).repos).toEqual([{ name: path.basename(dir), path: dir }]);
