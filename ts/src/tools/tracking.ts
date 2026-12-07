@@ -9,7 +9,7 @@ import { DEFAULT_CONFIG_FILE, loadConfig } from "../tracking/config.js";
 import { isInside, listRepoFiles } from "../tracking/extract/files.js";
 import { extractForAudit, namesOf, runConfiguredAudit, type AuditDeps, type Extraction, type NameRef } from "../tracking/index.js";
 import type { AuditConfig, EventNameRef, Finding, ObservedSource, TrackingCall } from "../tracking/types.js";
-import { RUN } from "../version.js";
+import { RUN, shellQuote } from "../version.js";
 import { MAX_RESULT_CHARS, registerTool } from "./common.js";
 import { globToRegExp } from "./files.js";
 
@@ -81,7 +81,7 @@ export function registerTrackingTools(server: McpServer, engine: DataEngine, dep
         findings,
         findings.length,
         (kept, total) =>
-          `Only the ${kept} most severe of ${total} findings fit in the response. Fix these first, or run \`${RUN} audit --config ${config}\` for the full report.`,
+          `Only the ${kept} most severe of ${total} findings fit in the response. Fix these first, or run \`${RUN} audit --config ${shellQuote(config)}\` for the full report.`,
       );
     },
   );

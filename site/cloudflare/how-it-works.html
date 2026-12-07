@@ -100,7 +100,7 @@
 </ul>
 <p class="small muted">Measured with the extractor at commit 18d9598. The <a href="https://github.com/saratihq/engineer-your-data-mcp/blob/main/ts/eval/README.md">evaluation harness</a> reproduces it.</p>
 
-<h2>What it sends, and where</h2>
+<h2 id="network">What it sends, and where</h2>
 <ul>
 <li><strong>The command line</strong> makes no network calls once <code>npx</code> has downloaded it from npm. It reads the repos, plan and exports its config names, and writes only the reports you ask for. Its DuckDB engine runs without extensions, so reading exports downloads nothing.</li>
 <li><strong>The GitHub Action</strong> builds TrackCheck from its own source with packages from npm, uploads findings to GitHub code scanning where the repository has it, and posts its comment. It never fails a run because a comment couldn’t be posted.</li>

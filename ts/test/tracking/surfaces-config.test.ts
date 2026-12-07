@@ -213,6 +213,14 @@ describe("didYouMean", () => {
 });
 
 describe("audit init", () => {
+  it("quotes a config path with a space in the commands it suggests, so they can be pasted", async () => {
+    const dir = await p.create();
+    const missing = await run(["--config", "my dir/x.yaml"], {}, dir);
+    expect(missing.stderr).toBe("error: No audit config at my dir/x.yaml. Create one with: npx @sarati/trackcheck audit init --config 'my dir/x.yaml'\n");
+    const created = await run(["init", "--config", "my dir/x.yaml"], {}, dir);
+    expect(created.stderr).toContain("then run: npx @sarati/trackcheck audit --config 'my dir/x.yaml'\n");
+  });
+
   it("creates missing parent folders and points the starter config at the folder it ran in", async () => {
     const dir = await p.create();
     const created = await run(["init", "--config", "ci/audit/tracking.yaml"], {}, dir);

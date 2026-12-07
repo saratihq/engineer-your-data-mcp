@@ -97,6 +97,7 @@ details.faq>summary::after{content:"+";color:var(--muted);font-weight:400}
 details.faq[open]>summary::after{content:"−"}
 details.faq[open]>summary{margin-bottom:8px}
 details.faq p{margin:0;color:var(--muted)}
+details.faq p+p{margin-top:8px}
 @media (max-width:860px){.hero{grid-template-columns:minmax(0,1fr);gap:32px}}
 @media (max-width:600px){.sub{font-size:17px}.layer{padding-top:56px}.band{margin-top:56px;padding:48px 0}.layer h2{font-size:24px}.cards li{display:grid;grid-template-columns:28px minmax(0,1fr);column-gap:14px}.cards .ico{margin:0;grid-row:span 3}header nav a:not(.button){display:none}}
 footer{padding-top:20px;padding-bottom:32px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}

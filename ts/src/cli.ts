@@ -8,7 +8,7 @@ import { log } from "./log.js";
 import { VERSION, createServer } from "./server.js";
 import { didYouMean } from "./tracking/config.js";
 import { runAuditCommand } from "./tracking/index.js";
-import { RUN } from "./version.js";
+import { RUN, shellQuote } from "./version.js";
 
 const USAGE = `Usage: trackcheck [--workspace <dir>] [--query-timeout <seconds>] [--memory-limit <size>]
        trackcheck audit [--config <file>] [--format markdown|json|sarif] [--out <file>] [--fail-on error|warning|never] [--baseline <report.json>]
@@ -142,11 +142,6 @@ function auditCommand(args: string[]): string[] {
     else if (!isServerOption(arg.split("=")[0]!)) out.push(arg);
   }
   return out;
-}
-
-/** An argument as a POSIX shell reads it back. */
-function shellQuote(arg: string): string {
-  return /^[\w@%+=:,./-]+$/.test(arg) ? arg : `'${arg.replaceAll("'", `'\\''`)}'`;
 }
 
 async function main(argv: string[]): Promise<void> {
