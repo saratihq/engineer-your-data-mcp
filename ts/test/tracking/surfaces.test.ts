@@ -490,7 +490,7 @@ describe("audit command", () => {
 
     const missing = await run([], deps, dir);
     expect(missing.code).toBe(2);
-    expect(missing.stderr).toBe("error: No audit config at tracking.config.yaml. Create one with: engineer-your-data audit init\n");
+    expect(missing.stderr).toBe("error: No audit config at tracking.config.yaml. Create one with: trackcheck audit init\n");
 
     const invalid = await run(["--config", "bad.yaml"], deps, dir);
     expect(invalid.code).toBe(2);
@@ -533,7 +533,7 @@ describe("audit command", () => {
   it("prints help", async () => {
     const result = await run(["--help"], {}, tmp);
     expect(result.code).toBe(0);
-    expect(result.stdout).toContain("engineer-your-data audit init");
+    expect(result.stdout).toContain("trackcheck audit init");
     expect(result.stdout).toContain("Exit codes: 0 passed, 1 findings");
   });
 

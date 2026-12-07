@@ -392,19 +392,19 @@ function editDistance(a: string, b: string): number {
 }
 
 /**
- * The config `engineer-your-data audit init` writes, scanning `repoPath` (relative to the config file).
+ * The config `trackcheck audit init` writes, scanning `repoPath` (relative to the config file).
  * Every option is explained so the first run needs no docs.
  */
 export function starterConfig(repoPath = "."): string {
   // Plain only when YAML reads it back as this string: not a number (2024), boolean or null.
   const repo = /^[\w./-]+$/.test(repoPath) && parse(repoPath) === repoPath ? repoPath : JSON.stringify(repoPath);
-  return `# Tracking audit config for engineer-your-data.
+  return `# Tracking audit config for Sarati TrackCheck (https://trackcheck.sarati.io).
 #
 # The audit reads your code (and optionally your tracking plan and exported
 # event data) and reports where they disagree: events nobody planned, planned
 # events no code sends, properties with the wrong type, inconsistent naming.
 #
-# Run it with:   npx engineer-your-data audit
+# Run it with:   npx @sarati/trackcheck audit
 # (add --config <this file> when it isn't ./${DEFAULT_CONFIG_FILE})
 # Paths below are relative to this file.
 

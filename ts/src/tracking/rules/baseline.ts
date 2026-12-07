@@ -86,7 +86,7 @@ function baselineReport(value: unknown): AuditReport {
   if (missing >= 0) {
     throw new UserError(
       `Invalid baseline: findings[${missing}] has no fingerprint, so the report was written by an older version. ` +
-        "Write a new baseline with `engineer-your-data audit --format json`.",
+        "Write a new baseline with `trackcheck audit --format json`.",
     );
   }
   return previous;

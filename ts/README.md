@@ -1,17 +1,19 @@
-# engineer-your-data
+# Sarati TrackCheck
 
-An MCP server that gives AI assistants (Claude, Cursor, VS Code, and others) a **sandboxed local DuckDB engine** for data work: profiling, data quality checks, schema contracts, SQL transformation, charts, and loading data from APIs. It also ships a **[tracking audit](#tracking-audit)** that checks product analytics calls in your code against your tracking plan and exported event data, from the command line, in CI or from your assistant.
+Checks product analytics tracking: the **[tracking audit](#tracking-audit)** compares the tracking calls in your code with your tracking plan and the events your analytics tools received, and reports where they disagree. Run it from the command line, in CI with the [GitHub Action](#github-action), or from your AI assistant (Claude, Cursor, VS Code and others) through the MCP server, which also gives the assistant a **sandboxed local DuckDB engine** for data work: profiling, data quality checks, schema contracts, SQL transformation, charts, and loading data from APIs.
 
-Your data stays on your machine. The assistant works on files **by reference**: it passes a file path or table name, the engine does the heavy lifting, and only capped results come back into the conversation. It reads CSV, TSV, JSON/NDJSON, Parquet and Excel, including files far larger than a chat upload allows.
+Your code and data stay on your machine. The assistant works on files **by reference**: it passes a file path or table name, the engine does the heavy lifting, and only capped results come back into the conversation. It reads CSV, TSV, JSON/NDJSON, Parquet and Excel, including files far larger than a chat upload allows.
+
+Website: [trackcheck.sarati.io](https://trackcheck.sarati.io)
 
 ## Quick start
 
-Requires Node.js 22+. Commands are pinned to `@0.3`, the first release with the tracking audit, until 0.3 is the `latest` release on npm.
+Requires Node.js 22+.
 
 **Claude Code**
 
 ```bash
-claude mcp add engineer-your-data -- npx -y engineer-your-data@0.3 --workspace /path/to/data
+claude mcp add sarati-trackcheck -- npx -y @sarati/trackcheck --workspace /path/to/data
 ```
 
 **Claude Desktop / Cursor / any MCP client** (`claude_desktop_config.json`, `.cursor/mcp.json`, …)
@@ -19,9 +21,9 @@ claude mcp add engineer-your-data -- npx -y engineer-your-data@0.3 --workspace /
 ```json
 {
   "mcpServers": {
-    "engineer-your-data": {
+    "sarati-trackcheck": {
       "command": "npx",
-      "args": ["-y", "engineer-your-data@0.3", "--workspace", "/path/to/data"]
+      "args": ["-y", "@sarati/trackcheck", "--workspace", "/path/to/data"]
     }
   }
 }
@@ -84,15 +86,15 @@ Excel support uses DuckDB's `excel` extension, downloaded once in the background
 
 ## Tracking audit
 
-Product analytics drifts. Events get renamed in code but not in the tracking plan, properties change type, calls ship that nobody planned, and dashboards break without anyone noticing. `engineer-your-data audit` compares three things and reports where they disagree:
+Product analytics drifts. Events get renamed in code but not in the tracking plan, properties change type, calls ship that nobody planned, and dashboards break without anyone noticing. `trackcheck audit` compares three things and reports where they disagree:
 
 - **Code:** tracking calls in your repos: direct SDK calls, your own wrappers around them, and event names kept in constants such as `EVENTS.SIGNED_UP`. Files are parsed as text; nothing in your repos is executed or installed.
 - **Plan** (optional): your [tracking plan](#tracking-plan) as YAML, or an Avo, Segment Protocols, Amplitude or Mixpanel Lexicon export.
 - **Data** (optional): raw [events exported](#event-data) from your analytics tools, read with the sandboxed DuckDB engine.
 
 ```bash
-npx engineer-your-data@0.3 audit init   # writes a commented tracking.config.yaml
-npx engineer-your-data@0.3 audit        # Markdown report on stdout
+npx @sarati/trackcheck audit init  # writes a commented tracking.config.yaml
+npx @sarati/trackcheck audit       # Markdown report on stdout
 ```
 
 Each finding comes from one rule. The rule ids are what [`rules`](#rules-ignores-and-inline-comments), `ignore` and inline comments refer to:
@@ -152,7 +154,7 @@ Review a suggestion before adding it: a function named `track` is not always ana
 
 ### Configure
 
-`npx engineer-your-data@0.3 audit init` writes a `tracking.config.yaml` whose comments explain every option. `--config <file>` writes it elsewhere, creating missing folders; an existing file is never overwritten. The smallest config scans the folder it's in:
+`npx @sarati/trackcheck audit init` writes a `tracking.config.yaml` whose comments explain every option. `--config <file>` writes it elsewhere, creating missing folders; an existing file is never overwritten. The smallest config scans the folder it's in:
 
 ```yaml
 repos:
@@ -272,13 +274,13 @@ Files can be `.json`, `.jsonl`, `.ndjson`, `.csv`, `.tsv` or `.parquet`, optiona
 ### Run it
 
 ```bash
-npx engineer-your-data@0.3 audit                                    # Markdown report on stdout
-npx engineer-your-data@0.3 audit --format json --out audit.json
-npx engineer-your-data@0.3 audit --out audit.sarif --out audit.md   # several formats in one run
-npx engineer-your-data@0.3 audit --config ci/tracking.yaml --fail-on warning
-npx engineer-your-data@0.3 audit --baseline audit-baseline.json     # only findings not in the baseline
-npx engineer-your-data@0.3 audit calls --format csv --out calls.csv # inventory of every call site
-npx engineer-your-data@0.3 audit init --config ci/tracking.yaml     # starter config
+npx @sarati/trackcheck audit                                     # Markdown report on stdout
+npx @sarati/trackcheck audit --format json --out audit.json
+npx @sarati/trackcheck audit --out audit.sarif --out audit.md    # several formats in one run
+npx @sarati/trackcheck audit --config ci/tracking.yaml --fail-on warning
+npx @sarati/trackcheck audit --baseline audit-baseline.json      # only findings not in the baseline
+npx @sarati/trackcheck audit calls --format csv --out calls.csv  # inventory of every call site
+npx @sarati/trackcheck audit init --config ci/tracking.yaml      # starter config
 ```
 
 | Option | Default | |
@@ -347,8 +349,8 @@ telemetry.track(dynamicName);
 To adopt the audit in a codebase with existing findings, record them once and fail only on new ones:
 
 ```bash
-npx engineer-your-data@0.3 audit --format json --out tracking-baseline.json   # commit this file
-npx engineer-your-data@0.3 audit --baseline tracking-baseline.json            # in CI
+npx @sarati/trackcheck audit --format json --out tracking-baseline.json  # commit this file
+npx @sarati/trackcheck audit --baseline tracking-baseline.json           # in CI
 ```
 
 A baseline is a JSON report from this version (or a JSON list of fingerprints). Findings are matched by `fingerprint`, a hash of the rule, the event, property and destination, and, for the naming and consistency checks, the repo or repo group they compare within; never line numbers or the call site's file. So a finding keeps its identity when code above it changes, when its call moves to another file, and when one of its several call sites is fixed; renaming the event or changing the rule makes it new. The exception is `unresolved_event_name`, which is about one call site and also hashes that call's file. Findings found in the baseline are counted in `suppressed.byBaseline` and don't affect the exit code, and the report's summary line says how many are new (`0 new since baseline (12 already known)`; `baseline` in the JSON), so "no new findings" can't be mistaken for "no baseline applied". A report written before findings carried fingerprints is rejected with exit code 2 and a request to write a new baseline, rather than silently matching nothing. Write the baseline from a run without `--baseline`: findings a baseline left out of a report are missing from it, so they would come back as new (the report warns when that happens). Regenerate the baseline as you fix findings, so fixed ones can't come back unnoticed.
@@ -358,8 +360,8 @@ A baseline is a JSON report from this version (or a JSON list of fingerprints). 
 `audit calls` exports every call site the audit found, without running the rules: a quick way to review what it sees, to seed a tracking plan, or to diff tracking between branches.
 
 ```bash
-npx engineer-your-data@0.3 audit calls --format json --out calls.json
-npx engineer-your-data@0.3 audit calls --format csv --out calls.csv
+npx @sarati/trackcheck audit calls --format json --out calls.json
+npx @sarati/trackcheck audit calls --format csv --out calls.csv
 ```
 
 | Option | Default | |
@@ -411,7 +413,7 @@ jobs:
 | `baseline` | `auto` | `auto`: on pull requests, also audit the base commit and report and fail only on findings the pull request adds; on other events report everything. `none`: report everything. A path: a JSON report committed to the repository, as with `--baseline` |
 | `upload-sarif` | `auto` | `auto`: upload to code scanning when the repository has it, otherwise skip with a notice. `true`: always upload (the job fails where code scanning is unavailable). `false`: never upload |
 | `version` | empty | An npm release to run, e.g. `0.3.0`, installed into the runner's temp folder. Empty builds the audit from the action's own source at the ref in `uses:` (about a minute for `npm ci` and the build), so it never depends on what is published to npm |
-| `cli-path` | empty | The `dist/cli.js` of an engineer-your-data CLI already built in the workspace (with its `node_modules` installed), relative to the working directory, to run instead of the action's source or an npm release; for testing a change to the audit itself. Can't be combined with `version` |
+| `cli-path` | empty | The `dist/cli.js` of a TrackCheck CLI already built in the workspace (with its `node_modules` installed), relative to the working directory, to run instead of the action's source or an npm release; for testing a change to the audit itself. Can't be combined with `version` |
 
 The action's outputs are `exit-code`, `markdown-file`, `sarif-file` and `json-file` (the JSON report, usable as a later run's `baseline`). With a baseline, the Markdown and JSON reports and the comment hold only new findings, while the SARIF upload has every finding, because code scanning compares a pull request with its base branch itself.
 
@@ -446,7 +448,7 @@ The audit makes no network calls. It reads the repos, plan and exports the confi
 For scale: n8n (16,500 source files, 1,096 call sites) takes about 6 seconds and peaks at about 0.8 GB of memory; the seven development repos in one config take about 17 seconds and 1.1 GB (on an Apple-silicon laptop). Very large monorepos can exceed Node's default heap. Raise the limit with `NODE_OPTIONS`:
 
 ```bash
-NODE_OPTIONS=--max-old-space-size=8192 npx engineer-your-data@0.3 audit
+NODE_OPTIONS=--max-old-space-size=8192 npx @sarati/trackcheck audit
 ```
 
 In the GitHub Action, set it as `env: { NODE_OPTIONS: --max-old-space-size=8192 }` on the step that uses the action.
@@ -506,7 +508,7 @@ The Python server passed whole datasets through tool arguments. This version pas
 ## Programmatic use
 
 ```ts
-import { DataEngine, Workspace, createServer } from "engineer-your-data";
+import { DataEngine, Workspace, createServer } from "@sarati/trackcheck";
 
 const workspace = await Workspace.open("/path/to/data");
 process.chdir(workspace.root); // so relative paths in SQL resolve against the workspace
@@ -517,7 +519,7 @@ const server = createServer(engine); // an McpServer from @modelcontextprotocol/
 The tracking audit is exported too, as the whole pipeline or stage by stage:
 
 ```ts
-import { runTrackingAudit, toMarkdown } from "engineer-your-data";
+import { runTrackingAudit, toMarkdown } from "@sarati/trackcheck";
 
 const { report, calls } = await runTrackingAudit({ configFile: "tracking.config.yaml" });
 console.log(toMarkdown(report)); // calls: every call site found

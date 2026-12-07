@@ -1,17 +1,27 @@
 {
-  "name": "engineer-your-data",
+  "name": "@sarati/trackcheck",
   "version": "0.3.0",
-  "description": "MCP server that gives AI assistants a sandboxed local DuckDB engine for data profiling, quality checks, SQL transformation and charts.",
+  "description": "Checks product analytics tracking in your code against your tracking plan and event data, from the command line, CI or your AI assistant (MCP). Includes a sandboxed local DuckDB engine for data work.",
   "keywords": [
+    "tracking-plan",
+    "product-analytics",
+    "event-tracking",
+    "analytics",
+    "segment",
+    "posthog",
+    "mixpanel",
+    "amplitude",
     "mcp",
     "model-context-protocol",
     "duckdb",
-    "data-engineering",
     "data-quality",
-    "analytics",
     "claude",
     "ai-agent"
   ],
+  "homepage": "https://trackcheck.sarati.io",
+  "bugs": {
+    "url": "https://github.com/saratihq/engineer-your-data-mcp/issues"
+  },
   "license": "MIT",
   "author": "Huzaifa Shaikh",
   "repository": {
@@ -19,9 +29,10 @@
     "url": "git+https://github.com/saratihq/engineer-your-data-mcp.git",
     "directory": "ts"
   },
+  "mcpName": "io.sarati/trackcheck",
   "type": "module",
   "bin": {
-    "engineer-your-data": "dist/cli.js"
+    "trackcheck": "dist/cli.js"
   },
   "exports": {
     ".": {
@@ -54,5 +65,8 @@
     "@types/node": "^26.6.11",
     "typescript": "^7.0.2",
     "vitest": "^4.1.12"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

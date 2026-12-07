@@ -43,6 +43,22 @@ describe("documentation", () => {
     expect(pkg.files).toEqual(expect.arrayContaining(["dist", "docs"]));
   });
 
+  it("keeps the MCP registry entry (server.json) in step with package.json", async () => {
+    // The registry checks mcpName against server.json, and a release that bumps one version but not the other
+    // would list a package version that doesn't exist.
+    const pkg = JSON.parse(await readFile(path.join(TS, "package.json"), "utf8")) as { name: string; version: string; mcpName: string };
+    const server = JSON.parse(await readFile(path.join(TS, "server.json"), "utf8")) as {
+      name: string;
+      description: string;
+      version: string;
+      packages: { identifier: string; version: string }[];
+    };
+    expect(server.name).toBe(pkg.mcpName);
+    expect(server.version).toBe(pkg.version);
+    expect(server.packages).toEqual([expect.objectContaining({ identifier: pkg.name, version: pkg.version })]);
+    expect(server.description.length).toBeLessThanOrEqual(100); // the registry's limit
+  });
+
   it("links to repository files by absolute URL, and only to files and headings that exist", async () => {
     const problems: string[] = [];
     for (const doc of DOCS) {
@@ -126,7 +142,7 @@ describe("documentation", () => {
       if (!(await implemented())) ctx.skip();
       for (const doc of DOCS) {
         for (const block of blocks(await readFile(doc, "utf8"), "bash")) {
-          for (const [, args] of block.matchAll(/npx engineer-your-data@[\d.]+ audit([^#\n]*)/g)) {
+          for (const [, args] of block.matchAll(/npx @sarati\/trackcheck(?:@[\d.]+)? audit([^#\n]*)/g)) {
             const argv = args!.trim().split(/\s+/).filter(Boolean);
             expect(() => parseAuditArgs(argv), `${path.relative(ROOT, doc)}: audit ${args}`).not.toThrow();
           }

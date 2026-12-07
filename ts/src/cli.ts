@@ -9,14 +9,15 @@ import { VERSION, createServer } from "./server.js";
 import { didYouMean } from "./tracking/config.js";
 import { runAuditCommand } from "./tracking/index.js";
 
-const USAGE = `Usage: engineer-your-data [--workspace <dir>] [--query-timeout <seconds>] [--memory-limit <size>]
-       engineer-your-data audit [--config <file>] [--format markdown|json|sarif] [--out <file>] [--fail-on error|warning|never] [--baseline <report.json>]
-       engineer-your-data audit calls [--config <file>] [--format json|csv] [--out <file>]
-       engineer-your-data audit init [--config <file>]
+const USAGE = `Usage: trackcheck [--workspace <dir>] [--query-timeout <seconds>] [--memory-limit <size>]
+       trackcheck audit [--config <file>] [--format markdown|json|sarif] [--out <file>] [--fail-on error|warning|never] [--baseline <report.json>]
+       trackcheck audit calls [--config <file>] [--format json|csv] [--out <file>]
+       trackcheck audit init [--config <file>]
 `;
 
-const HELP = `engineer-your-data ${VERSION}
-MCP server (stdio) giving AI assistants a sandboxed DuckDB engine over a data workspace.
+const HELP = `Sarati TrackCheck ${VERSION}
+Checks product analytics tracking in code against your tracking plan and event data (audit), and runs an
+MCP server (stdio) giving AI assistants a sandboxed DuckDB engine over a data workspace (the default command).
 
 ${USAGE}
   --workspace <dir>          Directory the server may read and write (default: $WORKSPACE_PATH, else the current directory)
@@ -26,7 +27,7 @@ ${USAGE}
   --help                     Show this help
 
   audit                      Check product analytics tracking in code against the tracking plan and exported
-                             events, for local use or CI. See: engineer-your-data audit --help
+                             events, for local use or CI. See: trackcheck audit --help
 `;
 
 /** Options of the server; each takes a value. */
@@ -53,8 +54,8 @@ class UsageError extends Error {
 
 /**
  * Parse the server's arguments (anything but `audit ...`). Every argument must be one of the server's options:
- * an unknown one would otherwise start the server with it ignored, e.g. `engineer-your-data audt` or
- * `engineer-your-data --config x` waiting on stdin instead of auditing.
+ * an unknown one would otherwise start the server with it ignored, e.g. `trackcheck audt` or
+ * `trackcheck --config x` waiting on stdin instead of auditing.
  */
 function parseServerArgs(argv: string[]): ServerArgs {
   const options: Partial<Record<ServerOption, string>> = {};
@@ -163,8 +164,8 @@ async function main(argv: string[]): Promise<void> {
     args = parseServerArgs(argv);
   } catch (err) {
     if (!(err instanceof UsageError)) throw err;
-    const meant = err.meant ? `Did you mean: engineer-your-data ${err.meant.map(shellQuote).join(" ")}?\n` : "";
-    process.stderr.write(`engineer-your-data: ${err.message}.\n${meant}${USAGE}Run \`engineer-your-data --help\` for details.\n`);
+    const meant = err.meant ? `Did you mean: trackcheck ${err.meant.map(shellQuote).join(" ")}?\n` : "";
+    process.stderr.write(`trackcheck: ${err.message}.\n${meant}${USAGE}Run \`trackcheck --help\` for details.\n`);
     process.exitCode = 2;
     return;
   }
@@ -181,7 +182,7 @@ async function main(argv: string[]): Promise<void> {
   const timeout = options["--query-timeout"];
   const queryTimeoutMs = timeout === undefined ? undefined : Number(timeout) * 1000;
   if (queryTimeoutMs !== undefined && !(queryTimeoutMs > 0)) {
-    process.stderr.write(`engineer-your-data: --query-timeout must be a positive number of seconds (got '${timeout}').\n${USAGE}`);
+    process.stderr.write(`trackcheck: --query-timeout must be a positive number of seconds (got '${timeout}').\n${USAGE}`);
     process.exitCode = 2;
     return;
   }

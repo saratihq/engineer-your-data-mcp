@@ -46,7 +46,7 @@ describe("toMarkdown", () => {
     const md = toMarkdown(report);
     expect(md.indexOf("### Errors")).toBeLessThan(md.indexOf("### Warnings"));
     expect(md.indexOf("### Warnings")).toBeLessThan(md.indexOf("<details><summary><b>Info"));
-    expect(md.trimEnd()).toMatch(/<\/details>\n\n<sub>Generated 2026-12-01T12:00:00Z by engineer-your-data\.<\/sub>$/);
+    expect(md.trimEnd()).toMatch(/<\/details>\n\n<sub>Generated 2026-12-01T12:00:00Z by \[Sarati TrackCheck\]\(https:\/\/trackcheck\.sarati\.io\)\.<\/sub>$/);
   });
 
   it("says when there is nothing to report", () => {
@@ -119,7 +119,7 @@ describe("toSarif", () => {
 
   it("describes every rule with the metadata code scanning requires", () => {
     const rules = run.tool.driver.rules;
-    expect(run.tool.driver.name).toBe("engineer-your-data");
+    expect(run.tool.driver.name).toBe("Sarati TrackCheck");
     expect(rules.map((r) => r.id)).toEqual(Object.keys(RULES));
     for (const r of rules) {
       expect(r.name).toMatch(/^[A-Z][A-Za-z]+$/);

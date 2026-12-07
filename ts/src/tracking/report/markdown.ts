@@ -342,5 +342,5 @@ function longestRun(text: string): number {
 
 function footer(report: AuditReport): string {
   // A report read back from JSON can carry any text here; keep the cap a guarantee.
-  return `<sub>Generated ${clip(oneLine(report.generatedAt), 100)} by engineer-your-data.</sub>`;
+  return `<sub>Generated ${clip(oneLine(report.generatedAt), 100)} by [Sarati TrackCheck](https://trackcheck.sarati.io).</sub>`;
 }
