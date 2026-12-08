@@ -68,26 +68,28 @@ These cover 80% of daily data engineering tasks. Explore the full capabilities b
 ### Installation
 
 ```bash
-# Option 1: Install from PyPI (recommended)
+# Option 1: Run from PyPI with uv (recommended; no install step)
+uvx engineer-your-data
+
+# Option 2: Install from PyPI
 pip install engineer-your-data
 
-# Option 2: Install from source
+# Option 3: Install from source
 git clone https://github.com/saratihq/engineer-your-data-mcp.git
 cd engineer-your-data-mcp
-pip install -e .
+python -m venv .venv && .venv/bin/pip install -e .
 ```
 
 ### Configure for Your Data Environment
 
-**For PyPI Installation:**
-Add to your Claude Desktop configuration (`claude_desktop_config.json`):
+Add the server to your Claude Desktop configuration (`claude_desktop_config.json`). With uv:
 
 ```json
 {
   "mcpServers": {
     "engineer-your-data": {
-      "command": "python",
-      "args": ["-m", "src.server"],
+      "command": "uvx",
+      "args": ["engineer-your-data"],
       "env": {
         "WORKSPACE_PATH": "/path/to/your/data/workspace"
       }
@@ -96,26 +98,18 @@ Add to your Claude Desktop configuration (`claude_desktop_config.json`):
 }
 ```
 
-**For Source Installation:**
-Add to your Claude Desktop configuration (`claude_desktop_config.json`):
+After `pip install` or a source install, use the `engineer-your-data` command instead, with no `args`. Give its full path (`which engineer-your-data`, or `where engineer-your-data` on Windows; for a source install, `/path/to/engineer-your-data-mcp/.venv/bin/engineer-your-data`), because Claude Desktop may not see your shell's `PATH`.
 
-```json
-{
-  "mcpServers": {
-    "engineer-your-data": {
-      "command": "python",
-      "args": ["/path/to/engineer-your-data-mcp/src/server.py"],
-      "env": {
-        "WORKSPACE_PATH": "/path/to/your/data/workspace"
-      }
-    }
-  }
-}
-```
+Don't start the server with `python -m src.server` or `python -m src`. Those put the current folder first on Python's import path, so if it is the workspace, a file written there could run as code.
 
 ### Workspace and file access
 
-The file tools (`read_file`, `write_file`, `list_files` and `file_info`) work only inside `WORKSPACE_PATH`, which defaults to `~/Documents`. Relative paths resolve against the workspace, and absolute paths must point inside it. A path that leaves it, through `..` or a symbolic link that points outside, is refused, and `list_files` patterns may not contain `..`. If the workspace folder doesn't exist, the server still starts, but the file tools refuse every path.
+The file tools (`read_file`, `write_file`, `list_files` and `file_info`) work only inside `WORKSPACE_PATH`, which defaults to `~/Documents`:
+- Relative paths resolve against the workspace. Absolute paths, and paths starting with `~` (your home folder), must point inside it.
+- A path that leaves the workspace, through `..`, a symbolic link pointing outside, or a network path, is refused.
+- `list_files` patterns may not contain `..`.
+- `write_file` writes only data files: `.csv`, `.tsv` or `.txt` for CSV, `.json`, `.parquet` or `.pq`, and `.xlsx` or `.xls`.
+- If the workspace folder doesn't exist, the server still starts, but the file tools refuse every path.
 
 Versions before 0.1.4 did not enforce this, so these tools could read and write any file the server's user could ([CVE-2026-7214](https://github.com/saratihq/engineer-your-data-mcp/issues/1)). Upgrade with `pip install -U engineer-your-data`.
 
@@ -245,7 +239,7 @@ Data engineers and BI professionals welcome! Please read our contributing guidel
 
 <!-- mcp-name: io.sarati/engineer-your-data -->
 
-This server is listed in the official [Model Context Protocol Registry](https://registry.modelcontextprotocol.io/v0/servers?search=engineer-your-data) as `io.sarati/engineer-your-data`.
+From 0.1.4, this server is published to the official [Model Context Protocol Registry](https://registry.modelcontextprotocol.io/v0/servers?search=engineer-your-data) as `io.sarati/engineer-your-data`. Earlier versions were listed as `io.github.eghuzefa/engineer-your-data`.
 
 ## License
 

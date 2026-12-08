@@ -9,7 +9,6 @@ Enables AI assistants to ingest, transform, and analyze data for business intell
 
 import asyncio
 import json
-import os
 from typing import Any, Dict, List
 
 from .utils.logging import mcp_logger
@@ -19,7 +18,7 @@ from mcp.types import Tool, TextContent, ImageContent
 
 # Import our modular tools
 from .tools.registry import registry
-from .utils.workspace import DEFAULT_WORKSPACE, WorkspaceError, workspace_root
+from .utils.workspace import WorkspaceError, workspace_root
 from .tools.file_operations import (
     ReadFileTool,
     WriteFileTool,
@@ -53,9 +52,6 @@ from .tools.visualization import (
     ExportVisualizationTool,
 )
 
-
-# Initialize configuration: the file tools confine every path to this directory
-WORKSPACE_PATH = os.getenv("WORKSPACE_PATH") or os.path.expanduser(DEFAULT_WORKSPACE)
 
 # Create MCP server
 server = Server("engineer-your-data")
@@ -176,16 +172,21 @@ async def call_tool(
         ]
 
 
-async def async_main():
-    """
-    Async entry point for the MCP server.
-    """
-    mcp_logger.info("Starting Engineer Your Data MCP Server")
+def log_workspace() -> None:
+    """Log the folder the file tools are confined to, or why they can't be used."""
     try:
         mcp_logger.info(f"Workspace path: {workspace_root()}")
     except WorkspaceError as e:
         # The other tools still work; the file tools refuse every path until this is fixed
         mcp_logger.warning(f"{e}. Set WORKSPACE_PATH to an existing directory to use the file tools.")
+
+
+async def async_main():
+    """
+    Async entry point for the MCP server.
+    """
+    mcp_logger.info("Starting Engineer Your Data MCP Server")
+    log_workspace()
 
     async with stdio_server() as (read_stream, write_stream):
         await server.run(

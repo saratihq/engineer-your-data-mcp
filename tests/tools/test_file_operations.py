@@ -115,10 +115,10 @@ class TestReadFileTool:
     @pytest.mark.asyncio
     async def test_read_nonexistent_file(self, tool):
         """Test reading a non-existent file."""
-        result = await tool.safe_execute(file_path="/nonexistent/path.csv")
+        result = await tool.safe_execute(file_path=os.path.join(tempfile.gettempdir(), "nonexistent-eyd", "path.csv"))
 
         assert result["success"] is False
-        assert "error" in result
+        assert "not found" in result["error"]
 
     @pytest.mark.asyncio
     async def test_read_with_custom_options(self, tool, temp_dir):
@@ -229,14 +229,20 @@ class TestWriteFileTool:
     @pytest.mark.asyncio
     async def test_write_invalid_directory(self, tool):
         """Test writing to invalid directory."""
-        result = await tool.safe_execute(
-            file_path="/invalid/directory/file.csv",
-            data=[{"test": "data"}],
-            file_type="csv",
-        )
+        blocker = os.path.join(tempfile.gettempdir(), "eyd-not-a-directory")
+        with open(blocker, "w") as f:
+            f.write("a file where a folder is expected")
+        try:
+            result = await tool.safe_execute(
+                file_path=os.path.join(blocker, "file.csv"),
+                data=[{"test": "data"}],
+                file_type="csv",
+            )
+        finally:
+            os.remove(blocker)
 
         assert result["success"] is False
-        assert "error" in result
+        assert "outside the workspace" not in result["error"]
 
     @pytest.mark.asyncio
     async def test_write_with_options(self, tool, temp_dir):
@@ -323,10 +329,10 @@ class TestListFilesTool:
     @pytest.mark.asyncio
     async def test_list_nonexistent_directory(self, tool):
         """Test listing files in non-existent directory."""
-        result = await tool.safe_execute(directory="/nonexistent/directory")
+        result = await tool.safe_execute(directory=os.path.join(tempfile.gettempdir(), "nonexistent-eyd"))
 
         assert result["success"] is False
-        assert "error" in result
+        assert "not found" in result["error"]
 
     @pytest.mark.asyncio
     async def test_list_files_with_details(self, tool, temp_dir):
@@ -400,10 +406,10 @@ class TestFileInfoTool:
     @pytest.mark.asyncio
     async def test_get_file_info_nonexistent(self, tool):
         """Test getting info for non-existent file."""
-        result = await tool.safe_execute(file_path="/nonexistent/file.csv")
+        result = await tool.safe_execute(file_path=os.path.join(tempfile.gettempdir(), "nonexistent-eyd", "file.csv"))
 
         assert result["success"] is False
-        assert "error" in result
+        assert "not found" in result["error"]
 
     @pytest.mark.asyncio
     async def test_get_file_info_with_preview(self, tool, temp_file):

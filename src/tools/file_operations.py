@@ -186,6 +186,14 @@ class ReadFileTool(BaseTool):
 class WriteFileTool(BaseTool):
     """Tool for writing data to various file formats."""
 
+    # File name suffixes write_file accepts for each type
+    SUFFIXES = {
+        "csv": {".csv", ".tsv", ".txt"},
+        "json": {".json"},
+        "parquet": {".parquet", ".pq"},
+        "excel": {".xlsx", ".xls"},
+    }
+
     @property
     def name(self) -> str:
         return "write_file"
@@ -241,6 +249,15 @@ class WriteFileTool(BaseTool):
         # Auto-detect file type if needed
         if file_type == "auto":
             file_type = self._detect_file_type(file_path)
+
+        # Only data files: a .py or .pth file written here could run as code
+        allowed = self.SUFFIXES.get(file_type)
+        if allowed is None:
+            raise ValueError(f"Unsupported file type: {file_type}")
+        if file_path.suffix.lower() not in allowed:
+            raise ValueError(
+                f"A {file_type} file must end in {', '.join(sorted(allowed))}: {file_path.name}"
+            )
 
         # Create directory if it doesn't exist
         file_path.parent.mkdir(parents=True, exist_ok=True)
@@ -359,7 +376,7 @@ class ListFilesTool(BaseTool):
 
     async def execute(self, **kwargs) -> Dict[str, Any]:
         """Execute the list files operation."""
-        directory = kwargs.get("directory", ".")
+        directory = kwargs.get("directory") or "."
         pattern = kwargs.get("pattern")
         recursive = kwargs.get("recursive", False)
         include_hidden = kwargs.get("include_hidden", False)

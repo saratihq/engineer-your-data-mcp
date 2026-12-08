@@ -169,12 +169,81 @@ def test_windows_drive_and_unc_paths(layout, path):
         resolve_in_workspace(path)
 
 
-def test_server_starts_without_a_workspace(tmp_path, monkeypatch):
+def test_server_starts_without_a_workspace(tmp_path, monkeypatch, caplog):
     """Only the file tools need the workspace; a missing one must not stop the server."""
-    import importlib
+    from src.server import log_workspace
 
     monkeypatch.setenv("WORKSPACE_PATH", str(tmp_path / "missing"))
-    import src.server
+    log_workspace()  # must not raise
+    assert "does not exist" in caplog.text
 
-    importlib.reload(src.server)
-    assert src.server.WORKSPACE_PATH == str(tmp_path / "missing")
+
+@posix_only
+async def test_symlink_loop_does_not_hide_a_link_pointing_out(layout):
+    """Before Python 3.13, realpath stopped at a loop and left the rest unresolved."""
+    ws, outside = layout
+    os.symlink("loop", ws / "loop")
+    os.symlink(outside, ws / "outdir")
+    for path in ["loop/../outdir/secret.csv", "loop/x/../../outdir/secret.csv"]:
+        assert (await ReadFileTool().safe_execute(file_path=path))["success"] is False
+        assert (await FileInfoTool().safe_execute(file_path=path))["success"] is False
+    write = await WriteFileTool().safe_execute(file_path="loop/../outdir/pwned.json", data={"x": 1})
+    assert write["success"] is False
+    assert not (outside / "pwned.json").exists()
+
+
+@pytest.mark.parametrize("path", ["\\\\host\\share\\x.csv", "//host/share/x.csv", "\\\\?\\C:\\x.csv", "\\\\.\\pipe\\x"])
+def test_network_and_device_paths_are_refused_as_text(layout, path, monkeypatch):
+    import src.utils.workspace as workspace
+
+    monkeypatch.setattr(workspace.os.path, "realpath", lambda *a, **k: pytest.fail("must not resolve"))
+    with pytest.raises(WorkspaceError, match="outside the workspace"):
+        resolve_in_workspace(path)
+
+
+async def test_tilde_means_home_and_must_stay_inside(tmp_path, monkeypatch):
+    home = tmp_path / "home"
+    (home / "Documents").mkdir(parents=True)
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("USERPROFILE", str(home))
+    monkeypatch.setenv("WORKSPACE_PATH", str(home / "Documents"))
+    write = await WriteFileTool().safe_execute(file_path="~/Documents/x.json", data={"x": 1})
+    assert write["success"] is True, write
+    assert (home / "Documents" / "x.json").exists()
+    assert not (home / "Documents" / "~").exists()
+    outside = await WriteFileTool().safe_execute(file_path="~/x.json", data={"x": 1})
+    assert outside["success"] is False
+    assert "outside the workspace" in outside["error"]
+
+
+async def test_other_spelling_of_the_workspace_is_inside(layout):
+    """macOS and Windows: a different letter case names the same folder."""
+    ws, _ = layout
+    upper = str(ws / "sub" / "in.csv").upper()
+    if not os.path.exists(upper):
+        pytest.skip("case-sensitive filesystem")
+    result = await ReadFileTool().safe_execute(file_path=upper)
+    assert result["success"] is True, result
+
+
+@pytest.mark.parametrize("name,file_type", [("evil.py", "csv"), ("x.pth", "json"), ("run.sh", "csv"), ("config", "json")])
+async def test_write_only_writes_data_files(layout, name, file_type):
+    ws, _ = layout
+    result = await WriteFileTool().safe_execute(file_path=name, data=[{"a": 1}], file_type=file_type)
+    assert result["success"] is False
+    assert "must end in" in result["error"]
+    assert not (ws / name).exists()
+
+
+async def test_write_accepts_text_and_tab_separated_csv(layout):
+    ws, _ = layout
+    for name in ["notes.txt", "table.tsv"]:
+        result = await WriteFileTool().safe_execute(file_path=name, data=[{"a": 1}], file_type="csv")
+        assert result["success"] is True, result
+        assert (ws / name).exists()
+
+
+async def test_list_with_empty_directory_lists_the_workspace(layout):
+    result = await ListFilesTool().safe_execute(directory="", recursive=True)
+    assert result["success"] is True, result
+    assert [f["name"] for f in result["result"]["files"]] == ["in.csv"]

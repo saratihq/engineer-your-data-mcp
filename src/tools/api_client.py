@@ -274,7 +274,7 @@ class MonitorApiTool(BaseTool):
             api_key_header = kwargs.get("api_key_header", "X-API-Key")
             headers[api_key_header] = kwargs["auth_token"]
 
-        start_time = time.time()
+        start_time = time.perf_counter()
 
         try:
             async with aiohttp.ClientSession() as session:
@@ -284,7 +284,7 @@ class MonitorApiTool(BaseTool):
                     headers=headers,
                     timeout=aiohttp.ClientTimeout(total=timeout),
                 ) as response:
-                    end_time = time.time()
+                    end_time = time.perf_counter()
                     response_time = (
                         end_time - start_time
                     ) * 1000  # Convert to milliseconds
@@ -322,7 +322,7 @@ class MonitorApiTool(BaseTool):
                     return result
 
         except asyncio.TimeoutError:
-            end_time = time.time()
+            end_time = time.perf_counter()
             response_time = (end_time - start_time) * 1000
 
             return {
@@ -335,7 +335,7 @@ class MonitorApiTool(BaseTool):
             }
 
         except Exception as e:
-            end_time = time.time()
+            end_time = time.perf_counter()
             response_time = (end_time - start_time) * 1000
 
             return {
@@ -503,7 +503,7 @@ class BatchApiCallsTool(BaseTool):
             api_key_header = auth_config.get("api_key_header", "X-API-Key")
             headers[api_key_header] = auth_config["auth_token"]
 
-        start_time = time.time()
+        start_time = time.perf_counter()
 
         try:
             async with aiohttp.ClientSession() as session:
@@ -521,7 +521,7 @@ class BatchApiCallsTool(BaseTool):
                         request_kwargs["data"] = data
 
                 async with session.request(method, url, **request_kwargs) as response:
-                    response_time = (time.time() - start_time) * 1000
+                    response_time = (time.perf_counter() - start_time) * 1000
 
                     # Get response data
                     try:
@@ -547,7 +547,7 @@ class BatchApiCallsTool(BaseTool):
                     }
 
         except Exception as e:
-            response_time = (time.time() - start_time) * 1000
+            response_time = (time.perf_counter() - start_time) * 1000
             return {
                 "id": req_id,
                 "url": url,
@@ -595,7 +595,7 @@ class BatchApiCallsTool(BaseTool):
 
         # Execute requests
         results = []
-        start_time = time.time()
+        start_time = time.perf_counter()
 
         try:
             if stop_on_error:
@@ -637,7 +637,7 @@ class BatchApiCallsTool(BaseTool):
                             if retry_result.get("success", False):
                                 results[i] = retry_result
 
-            total_time = (time.time() - start_time) * 1000
+            total_time = (time.perf_counter() - start_time) * 1000
 
             # Process results for output
             final_results = results.copy()
@@ -868,7 +868,7 @@ class ApiAuthTool(BaseTool):
         self, url: str, method: str, headers: Dict, auth, expected_status: List[int]
     ) -> Dict:
         """Test endpoint with authentication."""
-        start_time = time.time()
+        start_time = time.perf_counter()
 
         try:
             async with aiohttp.ClientSession() as session:
@@ -879,7 +879,7 @@ class ApiAuthTool(BaseTool):
                     auth=auth,
                     timeout=aiohttp.ClientTimeout(total=30),
                 ) as response:
-                    response_time = (time.time() - start_time) * 1000
+                    response_time = (time.perf_counter() - start_time) * 1000
 
                     # Get response info
                     try:
@@ -907,7 +907,7 @@ class ApiAuthTool(BaseTool):
                     }
 
         except Exception as e:
-            response_time = (time.time() - start_time) * 1000
+            response_time = (time.perf_counter() - start_time) * 1000
             return {
                 "method": method,
                 "status_code": None,
