@@ -440,7 +440,8 @@ describe.runIf(existsSync(CLI))("server arguments", () => {
     const result = cli([`--workspace=${dir}`, "--query-timeout", "30", "--memory-limit", "1GB"]);
     expect(result, result.stderr).toMatchObject({ code: 0, stdout: "" });
     expect(result.stderr).toContain("serving workspace");
-  });
+    // Starting Node and DuckDB: about a second locally, but shared CI runners have taken over 5 s.
+  }, 30_000);
 });
 
 // oxc-parser's raw transfer loads an ES module with require(), which Node 22.0-22.11 allows only behind a flag. The
