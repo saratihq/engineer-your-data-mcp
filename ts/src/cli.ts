@@ -91,9 +91,11 @@ function unknownArgument(argv: string[], i: number): UsageError {
   const rest = (replacement: string[]) => [...argv.slice(0, i), ...replacement, ...argv.slice(i + 1)];
   const flagOf = (a: string) => a.split("=")[0]!;
 
-  // One argument holding a whole command line, e.g. a quoted "audit --help" or a script's "$ARGS".
+  // One argument holding a whole command line, e.g. a quoted "audit --help" or a script's "$ARGS". Not an
+  // --option=value whose value has a space, like a path: that is one argument already.
   const words = arg.trim().split(/\s+/);
-  if (words.length > 1) {
+  const spacedValue = /^--[^\s=]+=/.test(arg) && !words.slice(1).some((w) => w.startsWith("-"));
+  if (words.length > 1 && !spacedValue) {
     const split = rest(words);
     let meant: string[] | undefined;
     if (split[0] === "audit") meant = split;
@@ -160,7 +162,7 @@ async function main(argv: string[]): Promise<void> {
     args = parseServerArgs(argv);
   } catch (err) {
     if (!(err instanceof UsageError)) throw err;
-    const meant = err.meant ? `Did you mean: ${RUN} ${err.meant.map(shellQuote).join(" ")}?\n` : "";
+    const meant = err.meant ? `Did you mean: ${RUN} ${err.meant.map(shellQuote).join(" ")}\n` : "";
     process.stderr.write(`trackcheck: ${err.message}.\n${meant}${USAGE}Run \`${RUN} --help\` for details.\n`);
     process.exitCode = 2;
     return;

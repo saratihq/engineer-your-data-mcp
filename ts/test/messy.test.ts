@@ -104,5 +104,6 @@ describe("runaway queries", () => {
     } finally {
       await strict.close();
     }
-  });
+    // A 1.5 s limit, then a cancel and a second query: well under 5 s locally, but shared CI runners have exceeded it.
+  }, 30_000);
 });

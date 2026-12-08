@@ -398,6 +398,10 @@ describe.runIf(existsSync(CLI))("server arguments", () => {
     [["--memory=4GB"], "unknown option --memory", "--memory-limit=4GB"],
     [["--confg", "c.yaml"], "unknown option --confg", "audit --config c.yaml"],
     [["--workspace", "my data", "--hlep"], "unknown option --hlep", "--workspace 'my data' --help"],
+    // An --option=value with a space in its value is one argument, not a command line to split.
+    [["--config=My Project/c.yaml"], "--config is an option of the audit command", "audit '--config=My Project/c.yaml'"],
+    [["--confg=my dir/c.yaml"], "unknown option --confg", "audit '--config=my dir/c.yaml'"],
+    [["--format=json --out r.json"], "'--format=json --out r.json' is one argument", "audit --format=json --out r.json"],
     // The server's flags and the audit command, written the other way round.
     [["help"], "unknown command 'help'", "--help"],
     [["version"], "unknown command 'version'", "--version"],
@@ -406,7 +410,8 @@ describe.runIf(existsSync(CLI))("server arguments", () => {
     const result = cli(argv);
     expect(result).toMatchObject({ code: 2, stdout: "" });
     expect(result.stderr).toContain(`trackcheck: ${message}`);
-    expect(result.stderr).toContain(`\nDid you mean: npx @sarati/trackcheck ${meant}?\n`);
+    // Nothing follows the command, so it pastes as it is.
+    expect(result.stderr).toContain(`\nDid you mean: npx @sarati/trackcheck ${meant}\n`);
     expect(result.stderr).toMatch(/^Usage: trackcheck \[--workspace <dir>\]/m);
   });
 
@@ -435,5 +440,19 @@ describe.runIf(existsSync(CLI))("server arguments", () => {
     const result = cli([`--workspace=${dir}`, "--query-timeout", "30", "--memory-limit", "1GB"]);
     expect(result, result.stderr).toMatchObject({ code: 0, stdout: "" });
     expect(result.stderr).toContain("serving workspace");
+    // Starting Node and DuckDB: about a second locally, but shared CI runners have taken over 5 s.
+  }, 30_000);
+});
+
+// oxc-parser's raw transfer loads an ES module with require(), which Node 22.0-22.11 allows only behind a flag. The
+// flag turns it off here as it is off there, and every file must still be read, not skipped as unparsable.
+describe.runIf(existsSync(CLI) && process.allowedNodeEnvironmentFlags.has("--experimental-require-module"))("without require() of ES modules", () => {
+  it("still reads every file", async () => {
+    const dir = await p.create({ ...CONFIG, "app/src/signup.ts": 'analytics.track("Signup Completed", { plan: "pro" });\n' });
+    const { WORKSPACE_PATH: _, ...env } = process.env;
+    const result = spawnSync(process.execPath, ["--no-experimental-require-module", CLI, "audit", "calls"], { cwd: dir, encoding: "utf8", input: "", timeout: 60_000, env });
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stderr).not.toContain("could not be parsed");
+    expect(JSON.parse(result.stdout).summary).toEqual({ callSites: 1, events: 1, unresolvedCallSites: 0 });
   });
 });

@@ -33,7 +33,7 @@ inputs:
     default: auto
   version:
     description: >-
-      @sarati/trackcheck version to run from npm, e.g. 0.3.0. Leave empty (the default) to build and run the
+      @sarati/trackcheck version to run from npm, e.g. 0.3.1. Leave empty (the default) to build and run the
       audit from this action's own source, at the ref in `uses:`, which needs no npm release. Pin a ref or a
       version for reproducible results.
     default: ""
@@ -103,14 +103,23 @@ runs:
       id: node
       shell: bash
       run: |
+        # 22.12 or later, as the audit's parser needs.
+        new_enough() {
+          local version major minor
+          version=$(node -p 'process.versions.node' 2> /dev/null) || return 1
+          major=${version%%.*}
+          minor=${version#*.}
+          minor=${minor%%.*}
+          { [ "$major" -gt 22 ] || { [ "$major" -eq 22 ] && [ "$minor" -ge 12 ]; }; } 2> /dev/null
+        }
         if ! command -v node > /dev/null; then
           echo "Node.js is not installed; setting up Node.js 22."
           echo "setup=true" >> "$GITHUB_OUTPUT"
-        elif major=$(node -p 'process.versions.node.split(".")[0]' 2> /dev/null) && [ "$major" -ge 22 ] 2> /dev/null; then
+        elif new_enough; then
           echo "Using the runner's Node.js $(node --version)."
           echo "setup=false" >> "$GITHUB_OUTPUT"
         else
-          echo "Node.js $(node --version 2> /dev/null) is older than 22, which the audit needs; setting up Node.js 22."
+          echo "Node.js $(node --version 2> /dev/null) is older than 22.12, which the audit needs; setting up Node.js 22."
           echo "setup=true" >> "$GITHUB_OUTPUT"
         fi
 

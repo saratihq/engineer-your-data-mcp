@@ -341,18 +341,23 @@ describe.runIf(runnable)("GitHub Action steps", () => {
     expect(bad.stdout).toContain("::error title=Tracking audit::Set either version (an npm release) or cli-path (a CLI built in the workspace), not both.");
   });
 
-  it("sets up Node only when the runner has none, or one older than 22, so the caller's Node stays", async () => {
+  it("sets up Node only when the runner has none, or one older than 22.12, so the caller's Node stays", async () => {
     const r = await runner({});
     const current = r.exec(script("Check for Node.js"), {});
     expect(current, current.stderr).toMatchObject({ code: 0 });
-    // The node on PATH, which the tests (like CI) run on Node 22 or later.
+    // The node on PATH, which the tests (like CI) run on Node 22.12 or later.
     expect(current.stdout).toMatch(/^Using the runner's Node\.js v\d+\.\d+\.\d+\.$/m);
     expect((await r.outputs()).setup).toBe("false");
 
-    await r.stub("node", `if [ "$1" = "-p" ]; then echo 20; else echo v20.11.0; fi`);
-    const old = r.exec(script("Check for Node.js"), {});
-    expect(old.stdout).toContain("Node.js v20.11.0 is older than 22, which the audit needs; setting up Node.js 22.");
-    expect((await r.outputs()).setup).toBe("true");
+    // 22.0-22.11 can't run the parser's fast path; 22.12 and any later major can.
+    for (const [version, setup] of [["20.11.0", "true"], ["22.11.0", "true"], ["22.12.0", "false"], ["23.0.0", "false"], ["24.1.0", "false"]]) {
+      await r.stub("node", `if [ "$1" = "-p" ]; then echo ${version}; else echo v${version}; fi`);
+      const result = r.exec(script("Check for Node.js"), {});
+      expect(result.stdout).toContain(
+        setup === "true" ? `Node.js v${version} is older than 22.12, which the audit needs; setting up Node.js 22.` : `Using the runner's Node.js v${version}.`,
+      );
+      expect((await r.outputs()).setup, version).toBe(setup);
+    }
 
     const empty = path.join(r.dir, "empty-bin");
     await mkdir(empty);

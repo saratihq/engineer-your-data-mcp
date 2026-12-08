@@ -38,8 +38,6 @@ import {
   type Val,
 } from "./values.js";
 
-const RAW_TRANSFER = rawTransferSupported();
-
 export interface FileRef {
   repo: string;
   rel: string;
@@ -142,6 +140,30 @@ type ParseResult = ReturnType<typeof parseSync>;
 const parseErrors = (result: ParseResult) => result.errors.filter((e) => e.severity === "Error");
 
 /**
+ * Raw transfer hands the AST over in a shared buffer instead of as JSON: the same AST, about twice as fast.
+ * oxc-parser reports it supported on any 64-bit Node 22, but loads it with require() of an ES module, which Node
+ * 22.0-22.11 allows only behind a flag, so there every parse with it throws. A trivial parse with it, on the first
+ * parse, decides; a real file's parse can also throw (a file too deeply nested), and that is the file's failure.
+ */
+let rawTransfer: boolean | undefined;
+// Spread in: the option is missing from oxc-parser's ParserOptions type.
+const RAW_TRANSFER = { experimentalRawTransfer: true };
+
+function useRawTransfer(): boolean {
+  if (rawTransfer === undefined) {
+    rawTransfer = rawTransferSupported();
+    if (rawTransfer) {
+      try {
+        parseSync("probe.js", "0", { preserveParens: false, ...RAW_TRANSFER });
+      } catch {
+        rawTransfer = false;
+      }
+    }
+  }
+  return rawTransfer;
+}
+
+/**
  * Parse as an ES module or a script, whichever the code is. Node runs a .js or .cjs file that has no import or export
  * inside a function, so it may `return` at the top level (an Electron or CLI entry that bails out early), which
  * neither allows. With `commonjs`, a file that fails is read again as CommonJS, kept only when that parses cleanly.
@@ -149,9 +171,7 @@ const parseErrors = (result: ParseResult) => result.errors.filter((e) => e.sever
 function parseSource(filename: string, code: string, commonjs: boolean): ParseResult {
   // JSX in .js files is common (Create React App, Next.js pages); JSX is a superset of JS for parsing.
   const lang = /\.[cm]?js$/.test(filename) ? "jsx" : undefined;
-  // Raw transfer hands the AST over in a shared buffer instead of as JSON: the same AST, about twice as fast.
-  const parse = (sourceType: "unambiguous" | "commonjs") =>
-    parseSync(filename, code, { preserveParens: false, sourceType, ...(lang && { lang }), ...(RAW_TRANSFER && { experimentalRawTransfer: true }) });
+  const parse = (sourceType: "unambiguous" | "commonjs") => parseSync(filename, code, { preserveParens: false, sourceType, ...(lang && { lang }), ...(useRawTransfer() && RAW_TRANSFER) });
   const result = parse("unambiguous");
   if (!commonjs || !parseErrors(result).length) return result;
   const cjs = parse("commonjs");

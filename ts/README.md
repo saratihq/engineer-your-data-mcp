@@ -8,7 +8,7 @@ Website: [trackcheck.sarati.io](https://trackcheck.sarati.io)
 
 ## Quick start
 
-Requires Node.js 22+.
+Requires Node.js 22.12 or later.
 
 **Claude Code**
 
@@ -402,7 +402,7 @@ jobs:
           baseline: auto                 # auto | none | path to a JSON report
           comment: true
           upload-sarif: auto             # auto | true | false
-          # version: 0.3.0               # run this npm release instead of the action's own source
+          # version: 0.3.1               # run this npm release instead of the action's own source
 ```
 
 | Input | Default | |
@@ -412,14 +412,14 @@ jobs:
 | `comment` | `true` | On pull requests, comment with the report when it has new findings. One comment per config is updated in place on each push, and turned into a short "no new findings" note once a push leaves none, so stale findings don't stay up. A comment that can't be posted (a read-only token: forks and Dependabot; a 403 from GitHub; no `gh` on the runner) is skipped with a notice and never fails the run |
 | `baseline` | `auto` | `auto`: on pull requests, also audit the base commit and report and fail only on findings the pull request adds; on other events report everything. `none`: report everything. A path: a JSON report committed to the repository, as with `--baseline` |
 | `upload-sarif` | `auto` | `auto`: upload to code scanning when the repository has it, otherwise skip with a notice. `true`: always upload (the job fails where code scanning is unavailable). `false`: never upload |
-| `version` | empty | An npm release to run, e.g. `0.3.0`, installed into the runner's temp folder. Empty builds the audit from the action's own source at the ref in `uses:` (about a minute for `npm ci` and the build), so it never depends on what is published to npm |
+| `version` | empty | An npm release to run, e.g. `0.3.1`, installed into the runner's temp folder. Empty builds the audit from the action's own source at the ref in `uses:` (about a minute for `npm ci` and the build), so it never depends on what is published to npm |
 | `cli-path` | empty | The `dist/cli.js` of a TrackCheck CLI already built in the workspace (with its `node_modules` installed), relative to the working directory, to run instead of the action's source or an npm release; for testing a change to the audit itself. Can't be combined with `version` |
 
 The action's outputs are `exit-code`, `markdown-file`, `sarif-file` and `json-file` (the JSON report, usable as a later run's `baseline`). With a baseline, the Markdown and JSON reports and the comment hold only new findings, while the SARIF upload has every finding, because code scanning compares a pull request with its base branch itself.
 
 `baseline: auto` needs no extra checkout setup: the action fetches the pull request's base commit itself (one commit, even after a shallow `actions/checkout`), audits it in a separate worktree, and uses that report as the baseline. A multi-repo config works too: repos outside the checkout (a sibling checkout) are read where they are, and the files of `resolvePackages` packages that the head audit reads are given to the base audit, so both resolve constants alike (install dependencies in a step before the action). If the base branch has no config yet, or its audit fails, every finding is reported, with a notice or warning saying why.
 
-The action needs Node.js 22 or later. It uses the runner's Node when that is new enough, and sets up Node 22 only when the runner has none or an older one, which then stays set up for the job's later steps; where those must keep their own Node, run the action in a job of its own.
+The action needs Node.js 22.12 or later. It uses the runner's Node when that is new enough, and sets up Node 22 only when the runner has none or an older one, which then stays set up for the job's later steps; where those must keep their own Node, run the action in a job of its own.
 
 `@v0` moves to each new 0.x release of the action. For reproducible runs, pin a commit SHA instead (`saratihq/trackcheck@<commit-sha>`).
 
