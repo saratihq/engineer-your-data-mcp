@@ -5,8 +5,9 @@
   "description": "Checks analytics tracking in your code against your tracking plan and event data.",
   "websiteUrl": "https://trackcheck.sarati.io",
   "repository": {
-    "url": "https://github.com/saratihq/engineer-your-data-mcp",
+    "url": "https://github.com/saratihq/trackcheck",
     "source": "github",
+    "id": "1063140706",
     "subfolder": "ts"
   },
   "version": "0.3.0",

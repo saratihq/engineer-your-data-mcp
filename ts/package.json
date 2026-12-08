@@ -20,13 +20,13 @@
   ],
   "homepage": "https://trackcheck.sarati.io",
   "bugs": {
-    "url": "https://github.com/saratihq/engineer-your-data-mcp/issues"
+    "url": "https://github.com/saratihq/trackcheck/issues"
   },
   "license": "MIT",
   "author": "Huzaifa Shaikh",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/saratihq/engineer-your-data-mcp.git",
+    "url": "git+https://github.com/saratihq/trackcheck.git",
     "directory": "ts"
   },
   "mcpName": "io.sarati/trackcheck",

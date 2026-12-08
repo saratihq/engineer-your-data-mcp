@@ -122,5 +122,5 @@ Look for error messages and share them in a GitHub issue.
 
 ## Need Help?
 
-- **GitHub Issues**: https://github.com/eghuzefa/engineer-your-data-mcp/issues
+- **GitHub Issues**: https://github.com/saratihq/trackcheck/issues
 - **Documentation**: Check the main README for all available tools
