@@ -113,6 +113,12 @@ Add to your Claude Desktop configuration (`claude_desktop_config.json`):
 }
 ```
 
+### Workspace and file access
+
+The file tools (`read_file`, `write_file`, `list_files` and `file_info`) work only inside `WORKSPACE_PATH`, which defaults to `~/Documents`. Relative paths resolve against the workspace, and absolute paths must point inside it. A path that leaves it, through `..` or a symbolic link that points outside, is refused, and `list_files` patterns may not contain `..`. If the workspace folder doesn't exist, the server still starts, but the file tools refuse every path.
+
+Versions before 0.1.4 did not enforce this, so these tools could read and write any file the server's user could ([CVE-2026-7214](https://github.com/saratihq/engineer-your-data-mcp/issues/1)). Upgrade with `pip install -U engineer-your-data`.
+
 ### Data Engineering Examples
 
 **Data Quality Analysis:**
@@ -156,7 +162,7 @@ Claude Desktop → MCP Protocol → Engineer Your Data → Local Python Environm
 
 ## Testing & Quality
 
-- **161 comprehensive tests** with 100% pass rate
+- **200+ tests**, including the workspace boundary
 - **Async/await support** for high-performance operations
 - **Error handling** with detailed logging and debugging
 - **Type safety** with proper schema validation
@@ -237,9 +243,9 @@ Data engineers and BI professionals welcome! Please read our contributing guidel
 
 ## MCP Registry
 
-<!-- MCP name format: mcp-name: io.github.eghuzefa/engineer-your-data -->
+<!-- mcp-name: io.sarati/engineer-your-data -->
 
-This server is available in the official [Model Context Protocol Registry](https://registry.modelcontextprotocol.io/v0/servers).
+This server is listed in the official [Model Context Protocol Registry](https://registry.modelcontextprotocol.io/v0/servers?search=engineer-your-data) as `io.sarati/engineer-your-data`.
 
 ## License
 

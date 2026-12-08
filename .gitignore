@@ -71,6 +71,7 @@ Thumbs.db
 *.xlsx
 *.parquet
 *.json
+!/server.json
 /data/
 /output/
 /temp/
