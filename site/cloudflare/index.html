@@ -18,7 +18,7 @@
 </head>
 <body>
 <!--email_off-->
-<header class="top"><a class="brand" href="/"><svg class="mark" viewBox="220 90 520 495" aria-hidden="true" focusable="false"><circle class="v-c" cx="385" cy="255" r="160"/><circle class="v-p" cx="575" cy="255" r="160"/><circle class="v-d" cx="480" cy="420" r="160"/><path class="v-cp" d="M480 383.7A160 160 0 0 0 480 126.3A160 160 0 0 0 480 383.7Z"/><path class="v-cd" d="M321.1 401.7A160 160 0 0 0 543.9 273.3A160 160 0 0 0 321.1 401.7Z"/><path class="v-pd" d="M416.1 273.3A160 160 0 0 0 638.9 401.7A160 160 0 0 0 416.1 273.3Z"/><path class="v-cpd" d="M480 383.7A160 160 0 0 1 416.1 273.3A160 160 0 0 1 543.9 273.3A160 160 0 0 1 480 383.7Z"/></svg><span class="b1">Sarati</span> <span class="b2">TrackCheck</span></a><nav><a href="/how-it-works">How it works</a><a href="https://github.com/saratihq/engineer-your-data-mcp">GitHub</a><a class="button" href="#install">Install</a></nav></header>
+<header class="top"><a class="brand" href="/"><svg class="mark" viewBox="220 90 520 495" aria-hidden="true" focusable="false"><circle class="v-c" cx="385" cy="255" r="160"/><circle class="v-p" cx="575" cy="255" r="160"/><circle class="v-d" cx="480" cy="420" r="160"/><path class="v-cp" d="M480 383.7A160 160 0 0 0 480 126.3A160 160 0 0 0 480 383.7Z"/><path class="v-cd" d="M321.1 401.7A160 160 0 0 0 543.9 273.3A160 160 0 0 0 321.1 401.7Z"/><path class="v-pd" d="M416.1 273.3A160 160 0 0 0 638.9 401.7A160 160 0 0 0 416.1 273.3Z"/><path class="v-cpd" d="M480 383.7A160 160 0 0 1 416.1 273.3A160 160 0 0 1 543.9 273.3A160 160 0 0 1 480 383.7Z"/></svg><span class="b1">Sarati</span> <span class="b2">TrackCheck</span></a><nav><a href="/how-it-works">How it works</a><a href="https://github.com/saratihq/trackcheck">GitHub</a><a class="button" href="#install">Install</a></nav></header>
 <main>
 <section class="hero g">
 <h1>Catch tracking <span class="drift">drift</span> before it breaks your dashboards</h1>
@@ -128,7 +128,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: saratihq/engineer-your-data-mcp@v0</code></pre><p class="small muted">On pull requests it reports only the findings the pull request adds, when it can audit the base branch. Pushes report every finding: to adopt it in code that already has some, see <a href="#faq">Questions</a>.</p></div>
+      - uses: saratihq/trackcheck@v0</code></pre><p class="small muted">On pull requests it reports only the findings the pull request adds, when it can audit the base branch. Pushes report every finding: to adopt it in code that already has some, see <a href="#faq">Questions</a>.</p></div>
 <div class="panel p-claude-code"><pre class="cmd"><code>claude mcp add sarati-trackcheck -- npx -y @sarati/trackcheck --workspace /path/to/your/repo</code></pre></div>
 <div class="panel p-cursor"><p>Add to <code>~/.cursor/mcp.json</code>:</p><pre class="cmd"><code>{
   &quot;mcpServers&quot;: {
@@ -157,7 +157,7 @@ jobs:
   }
 }</code></pre></div>
 </div>
-<p class="small muted req">Needs Node.js 22.12 or later. In your assistant, the workspace is the only folder TrackCheck can read or write: your repo, or a folder holding several repos and the config. <a href="https://github.com/saratihq/engineer-your-data-mcp/blob/main/ts/README.md">Full documentation</a></p>
+<p class="small muted req">Needs Node.js 22.12 or later. In your assistant, the workspace is the only folder TrackCheck can read or write: your repo, or a folder holding several repos and the config. <a href="https://github.com/saratihq/trackcheck/blob/main/ts/README.md">Full documentation</a></p>
 <p class="then">Then ask your assistant:</p>
 <p class="ask">“Audit our tracking against the plan and fix the errors in the code.”</p>
 </div>
@@ -171,14 +171,14 @@ jobs:
 <details class="faq"><summary>How accurate is it?</summary><p>On open-source repos labelled by hand before TrackCheck ever ran on them, a first run with no configuration found 63.0% of the tracking calls, and every call it reported in the labelled files was real. Declaring the wrappers its report suggests raised that to 90.4%. <a href="/how-it-works#accuracy">The numbers and what they leave out</a>.</p></details>
 <details class="faq"><summary>Will it fail CI on every problem we already have?</summary><p>Not on pull requests: the GitHub Action audits the base branch with its own config and fails only on errors the pull request adds. Some runs see every finding: pushes to <code>main</code>, the pull request that first adds <code>tracking.config.yaml</code>, and a pull request whose base branch can’t be audited (the job says why). A pull request that adds a plan or turns on a rule is compared with the base branch’s config too, so what the new checks find in existing code counts as new.</p><p>To adopt it in code that already has errors, set <code>fail-on: never</code> until they’re fixed. Or commit a baseline (<code>npx @sarati/trackcheck audit --format json --out tracking-baseline.json</code>) and use it on pushes only, with <code>baseline: ${{ github.event_name == &#39;push&#39; &amp;&amp; &#39;tracking-baseline.json&#39; || &#39;auto&#39; }}</code>: a baseline path on pull requests replaces the comparison with the base branch. On the command line, <code>--baseline</code> leaves out what the file lists.</p></details>
 <details class="faq"><summary>Which languages does it read?</summary><p>JavaScript and TypeScript, including JSX, TSX, Vue and Svelte components. Mobile and backend code in other languages (Swift, Kotlin, Python, …) is not read yet; the report counts those files so a thin result is never silent.</p></details>
-<details class="faq"><summary>What does it cost?</summary><p>Nothing. It’s open source under the MIT license, <a href="https://github.com/saratihq/engineer-your-data-mcp">on GitHub</a>.</p></details>
+<details class="faq"><summary>What does it cost?</summary><p>Nothing. It’s open source under the MIT license, <a href="https://github.com/saratihq/trackcheck">on GitHub</a>.</p></details>
 </div>
 </section>
 <section class="g closer">
-<p class="cta">A plan format or SDK it doesn’t read yet? <a href="/contact">Write to us</a> or <a href="https://github.com/saratihq/engineer-your-data-mcp/issues">open an issue</a>.</p>
+<p class="cta">A plan format or SDK it doesn’t read yet? <a href="/contact">Write to us</a> or <a href="https://github.com/saratihq/trackcheck/issues">open an issue</a>.</p>
 </section>
 </main>
-<footer class="foot"><div class="foot-in"><span>Sarati TrackCheck · MIT license · Contact: trackcheck@sarati.io</span><nav><a href="/how-it-works">How it works</a><a href="https://github.com/saratihq/engineer-your-data-mcp">GitHub</a><a href="/contact">Contact</a></nav></div></footer>
+<footer class="foot"><div class="foot-in"><span>Sarati TrackCheck · MIT license · Contact: trackcheck@sarati.io</span><nav><a href="/how-it-works">How it works</a><a href="https://github.com/saratihq/trackcheck">GitHub</a><a href="/contact">Contact</a></nav></div></footer>
 <!--/email_off-->
 </body>
 </html>
