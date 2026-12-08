@@ -109,7 +109,7 @@ async function runner(files: Record<string, string>) {
 /** A stand-in for an older release's CLI: `audit --help` without --baseline, and otherwise the MCP server, which exits 0 on EOF. */
 async function oldCli(dir: string): Promise<string> {
   const file = path.join(dir, "old-cli.js");
-  await writeFile(file, `if (process.argv.includes("--help")) console.log("Usage: engineer-your-data audit [--config <file>]");\n`);
+  await writeFile(file, `if (process.argv.includes("--help")) console.log("Usage: trackcheck audit [--config <file>]");\n`);
   return file;
 }
 
@@ -155,10 +155,10 @@ describe.runIf(runnable)("GitHub Action steps", () => {
   it("stops with exit code 2 and says why when an npm version runs without writing a report", async () => {
     const r = await runner(APP);
     // A version without the audit command starts the MCP server, which exits 0 on EOF.
-    const CLI_LABEL = "engineer-your-data@0.2.0 from npm";
+    const CLI_LABEL = "@sarati/trackcheck@0.2.0 from npm";
     const result = r.exec(script("Run the tracking audit"), { CONFIG: "tracking.config.yaml", FAIL_ON: "error", CLI: await oldCli(r.dir), CLI_LABEL });
     expect(result.code).toBe(2);
-    expect(result.stdout).toContain("::error title=Tracking audit::The audit from engineer-your-data@0.2.0 from npm exited with code 0 without writing a report");
+    expect(result.stdout).toContain("::error title=Tracking audit::The audit from @sarati/trackcheck@0.2.0 from npm exited with code 0 without writing a report");
     expect((await r.outputs())["exit-code"]).toBe("2");
   });
 
@@ -224,7 +224,7 @@ describe.runIf(runnable)("GitHub Action steps", () => {
     expect(calls[3]).toBe(`api --method PATCH repos/o/r/issues/comments/42 -F body=@${path.join(r.dir, "comment.md")}`);
     const body = await readFile(path.join(r.dir, "comment.md"), "utf8");
     // The marker names the config (unsafe characters replaced), so each config keeps its own comment.
-    expect(body).toBe("<!-- engineer-your-data:tracking-audit config=ci/a_b.yaml -->\n## Tracking audit\n\nSome findings.\n");
+    expect(body).toBe("<!-- trackcheck:tracking-audit config=ci/a_b.yaml -->\n## Tracking audit\n\nSome findings.\n");
   });
 
   it("doesn't comment without new findings, and turns an earlier comment into a short note instead of leaving its findings up", async () => {
@@ -242,7 +242,7 @@ describe.runIf(runnable)("GitHub Action steps", () => {
     expect(earlier.code).toBe(0);
     expect((await gh.calls())[2]).toBe(`api --method PATCH repos/o/r/issues/comments/42 -F body=@${path.join(r.dir, "comment.md")}`);
     expect(await readFile(path.join(r.dir, "comment.md"), "utf8")).toBe(
-      "<!-- engineer-your-data:tracking-audit config=c.yaml -->\n## Tracking audit\n\n" +
+      "<!-- trackcheck:tracking-audit config=c.yaml -->\n## Tracking audit\n\n" +
         "No new tracking findings: this pull request adds none (findings already on `main` are left out). The report is in the [job summary](https://example.test/run).\n",
     );
 
@@ -324,7 +324,7 @@ describe.runIf(runnable)("GitHub Action steps", () => {
     const env = { ...PR_ENV, CONFIG: "c.yaml", BASE_REF: "main", BASELINE_USED: "base", ...(await reports(r, 1, "## Tracking audit\n")) };
     expect(r.exec(script("Comment on the pull request"), env).code).toBe(0);
     expect(await readFile(path.join(r.dir, "comment.md"), "utf8")).toBe(
-      "<!-- engineer-your-data:tracking-audit config=c.yaml -->\n_Only findings this pull request adds are listed; those already on `main` are left out._\n\n## Tracking audit\n",
+      "<!-- trackcheck:tracking-audit config=c.yaml -->\n_Only findings this pull request adds are listed; those already on `main` are left out._\n\n## Tracking audit\n",
     );
   });
 
@@ -384,19 +384,19 @@ describe.runIf(runnable)("GitHub Action steps", () => {
       "npm",
       [
         `prefix=$3; spec=\${@: -1}`,
-        `if [ "$spec" = "engineer-your-data@9.9.9" ]; then echo "npm error 404" >&2; exit 1; fi`,
-        `mkdir -p "$prefix/node_modules/engineer-your-data/bin"`,
-        `echo '{"name":"engineer-your-data","bin":{"engineer-your-data":"bin/run.js"}}' > "$prefix/node_modules/engineer-your-data/package.json"`,
+        `if [ "$spec" = "@sarati/trackcheck@9.9.9" ]; then echo "npm error 404" >&2; exit 1; fi`,
+        `mkdir -p "$prefix/node_modules/@sarati/trackcheck/bin"`,
+        `echo '{"name":"@sarati/trackcheck","bin":{"trackcheck":"bin/run.js"}}' > "$prefix/node_modules/@sarati/trackcheck/package.json"`,
       ].join("\n"),
     );
     const npm = await find({ VERSION: "0.3.0" });
     expect(npm, npm.stderr).toMatchObject({ code: 0 });
-    expect(npm.out.label).toBe("engineer-your-data@0.3.0 from npm");
-    expect(npm.out.path).toMatch(/engineer-your-data\.\w+\/node_modules\/engineer-your-data\/bin\/run\.js$/);
+    expect(npm.out.label).toBe("@sarati/trackcheck@0.3.0 from npm");
+    expect(npm.out.path).toMatch(/trackcheck\.\w+\/node_modules\/@sarati\/trackcheck\/bin\/run\.js$/);
     expect(npm.out.path!.startsWith(r.temp)).toBe(true);
     const unpublished = await find({ VERSION: "9.9.9" });
     expect(unpublished.code).toBe(2);
-    expect(unpublished.stdout).toContain("::error title=Tracking audit::Could not install engineer-your-data@9.9.9 from npm");
+    expect(unpublished.stdout).toContain("::error title=Tracking audit::Could not install @sarati/trackcheck@9.9.9 from npm");
   });
 
   it("explains a skipped SARIF upload with a notice", async () => {
@@ -445,7 +445,7 @@ describe("GitHub Action structure", () => {
     for (const name of ["Audit the base branch", "Run the tracking audit"]) {
       const step = steps.find((s) => s.name === name)!;
       expect(step.env, name).toMatchObject({ CLI: "${{ steps.cli.outputs.path }}", CLI_LABEL: "${{ steps.cli.outputs.label }}" });
-      expect(step.run, name).not.toMatch(/npx|engineer-your-data@/);
+      expect(step.run, name).not.toMatch(/npx|trackcheck@/);
     }
   });
 
@@ -771,9 +771,9 @@ describe.runIf(runnable && hasGit)("GitHub Action baseline on pull requests", { 
   it("skips the base audit, with a notice, for an npm version without --baseline", async () => {
     const { r, env } = await pullRequest();
     // An older release: its audit help has no --baseline, so the head audit must not be given one.
-    const base = r.exec(script("Audit the base branch"), { ...env, CLI: await oldCli(r.dir), CLI_LABEL: "engineer-your-data@0.2.0 from npm" });
+    const base = r.exec(script("Audit the base branch"), { ...env, CLI: await oldCli(r.dir), CLI_LABEL: "@sarati/trackcheck@0.2.0 from npm" });
     expect(base, base.stderr).toMatchObject({ code: 0 });
-    expect(base.stdout).toContain("::notice title=Tracking audit::engineer-your-data@0.2.0 from npm has no --baseline option. Every finding is reported.");
+    expect(base.stdout).toContain("::notice title=Tracking audit::@sarati/trackcheck@0.2.0 from npm has no --baseline option. Every finding is reported.");
     expect((await r.outputs()).file).toBeUndefined();
     expect(git(r.workspace, "worktree", "list").split("\n")).toHaveLength(1);
   });

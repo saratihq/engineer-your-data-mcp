@@ -9,6 +9,7 @@ import { DEFAULT_CONFIG_FILE, loadConfig } from "../tracking/config.js";
 import { isInside, listRepoFiles } from "../tracking/extract/files.js";
 import { extractForAudit, namesOf, runConfiguredAudit, type AuditDeps, type Extraction, type NameRef } from "../tracking/index.js";
 import type { AuditConfig, EventNameRef, Finding, ObservedSource, TrackingCall } from "../tracking/types.js";
+import { RUN, shellQuote } from "../version.js";
 import { MAX_RESULT_CHARS, registerTool } from "./common.js";
 import { globToRegExp } from "./files.js";
 
@@ -17,7 +18,7 @@ const configArg = z
   .min(1)
   .default(DEFAULT_CONFIG_FILE)
   .describe(
-    "Workspace-relative path to the tracking audit config (YAML). Create one with `npx engineer-your-data audit init`; its paths are relative to the config file and must stay inside the workspace.",
+    `Workspace-relative path to the tracking audit config (YAML). Create one with \`${RUN} audit init\`; its paths are relative to the config file and must stay inside the workspace.`,
   );
 
 const SEVERITY_ORDER: Record<Finding["severity"], number> = { error: 0, warning: 1, info: 2 };
@@ -80,7 +81,7 @@ export function registerTrackingTools(server: McpServer, engine: DataEngine, dep
         findings,
         findings.length,
         (kept, total) =>
-          `Only the ${kept} most severe of ${total} findings fit in the response. Fix these first, or run \`npx engineer-your-data audit --config ${config}\` for the full report.`,
+          `Only the ${kept} most severe of ${total} findings fit in the response. Fix these first, or run \`${RUN} audit --config ${shellQuote(config)}\` for the full report.`,
       );
     },
   );

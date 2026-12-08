@@ -20,7 +20,7 @@ export { VERSION };
  */
 export function createServer(engine: DataEngine): McpServer {
   const server = new McpServer(
-    { name: "engineer-your-data", version: VERSION },
+    { name: "sarati-trackcheck", title: "Sarati TrackCheck", version: VERSION },
     { instructions: instructions(engine.workspace.root) },
   );
   registerFileTools(server, engine);
@@ -34,7 +34,7 @@ export function createServer(engine: DataEngine): McpServer {
 
 function instructions(root: string): string {
   return [
-    `Engineer Your Data runs a sandboxed DuckDB engine over the workspace ${root}. Nothing outside it can be read or written.`,
+    `Sarati TrackCheck runs a sandboxed DuckDB engine over the workspace ${root}. Nothing outside it can be read or written.`,
     "Work on data by reference: pass a file path or session table name as `source` instead of copying rows into tool arguments.",
     "Typical flow: list_files → describe_data → profile_data / data_quality_report → query (save_as to keep intermediate tables) → validate_schema → write_file / create_chart.",
     "Results are capped; when a result says truncated=true, aggregate or filter in SQL rather than paging through everything.",

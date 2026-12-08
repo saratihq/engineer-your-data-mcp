@@ -6,7 +6,7 @@ import { parseArgs } from "node:util";
 import { DataEngine } from "../engine/engine.js";
 import { UserError, Workspace } from "../engine/workspace.js";
 import { log } from "../log.js";
-import { VERSION } from "../version.js";
+import { RUN, shellQuote, VERSION } from "../version.js";
 import { DEFAULT_CONFIG_FILE, didYouMean, displayPath, invalidConfig, loadConfig, writeStarterConfig } from "./config.js";
 import { isTestPath, VENDORED } from "./extract/files.js";
 import { extractCallsWithDiagnostics } from "./extract/index.js";
@@ -318,7 +318,7 @@ function untrustedNames(events: ObservedEvent[], warnings: string[]): ObservedEv
 // ── Baselines ─────────────────────────────────────────────────────────────
 
 /**
- * Read a baseline: a JSON report written by `engineer-your-data audit --format json` (or a JSON list
+ * Read a baseline: a JSON report written by `trackcheck audit --format json` (or a JSON list
  * of fingerprints). Checked now, so a bad baseline fails before the code is scanned.
  */
 export async function loadBaseline(file: string): Promise<Baseline> {
@@ -334,7 +334,7 @@ export async function loadBaseline(file: string): Promise<Baseline> {
   try {
     raw = JSON.parse(text);
   } catch (err) {
-    throw new UserError(`Baseline ${label} is not JSON (${(err as Error).message}); a baseline is a report written by \`engineer-your-data audit --format json\`.`);
+    throw new UserError(`Baseline ${label} is not JSON (${(err as Error).message}); a baseline is a report written by \`${RUN} audit --format json\`.`);
   }
   try {
     return parseBaseline(raw);
@@ -500,13 +500,13 @@ function csvCell(value: string | number | boolean): string {
   return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 }
 
-// ── CLI: engineer-your-data audit ─────────────────────────────────────────
+// ── CLI: trackcheck audit ─────────────────────────────────────────────────
 
 export const AUDIT_HELP = `Usage:
-  engineer-your-data audit [options]                  Check tracking calls in code against the plan and observed events
-  engineer-your-data audit calls [--config <file>] [--format json|csv] [--out <file>]
-                                                      List every tracking call: events, call sites, properties, destinations
-  engineer-your-data audit init [--config <file>]     Write a commented starter config (never overwrites)
+  trackcheck audit [options]               Check tracking calls in code against the plan and observed events
+  trackcheck audit calls [--config <file>] [--format json|csv] [--out <file>]
+                                           List every tracking call: events, call sites, properties, destinations
+  trackcheck audit init [--config <file>]  Write a commented starter config (never overwrites)
 
 Options:
   --config <file>        Audit config (default: ./${DEFAULT_CONFIG_FILE})
@@ -646,7 +646,7 @@ export interface CommandIO {
 
 export type CommandDeps = AuditDeps & { toMarkdown: typeof toMarkdown; toSarif: typeof toSarif };
 
-/** Run `engineer-your-data audit ...` and return the process exit code. Never throws. */
+/** Run `trackcheck audit ...` and return the process exit code. Never throws. */
 export async function runAuditCommand(argv: string[], io: CommandIO, deps: Partial<CommandDeps> = {}): Promise<number> {
   const render = { toMarkdown, toSarif, ...deps };
   try {
@@ -661,11 +661,11 @@ export async function runAuditCommand(argv: string[], io: CommandIO, deps: Parti
       // The starter scans the folder init ran in, wherever the config goes.
       const repoPath = path.relative(path.dirname(configFile), io.cwd).split(path.sep).join("/") || ".";
       await writeStarterConfig(configFile, repoPath);
-      io.stderr(`Wrote ${args.config}. Point \`repos\` at your code, then run: engineer-your-data audit${args.config === DEFAULT_CONFIG_FILE ? "" : ` --config ${args.config}`}\n`);
+      io.stderr(`Wrote ${args.config}. Point \`repos\` at your code, then run: ${RUN} audit${args.config === DEFAULT_CONFIG_FILE ? "" : ` --config ${shellQuote(args.config)}`}\n`);
       return 0;
     }
     if (!(await exists(configFile, args.config))) {
-      throw new UserError(`No audit config at ${args.config}. Create one with: engineer-your-data audit init`);
+      throw new UserError(`No audit config at ${args.config}. Create one with: ${RUN} audit init${args.config === DEFAULT_CONFIG_FILE ? "" : ` --config ${shellQuote(args.config)}`}`);
     }
     const progress = io.stderrIsTTY ? (message: string) => io.stderr(`${message}\n`) : undefined;
 
@@ -864,7 +864,7 @@ function isOneOf<T extends string>(value: string, options: readonly T[]): value 
 }
 
 function usage(message: string): UserError {
-  return new UserError(`${message}\nRun \`engineer-your-data audit --help\` for usage.`);
+  return new UserError(`${message}\nRun \`${RUN} audit --help\` for usage.`);
 }
 
 function count(n: number, noun: string): string {

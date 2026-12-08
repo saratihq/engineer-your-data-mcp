@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>Sarati TrackCheck · Catch tracking drift before it breaks your dashboards</title>
+<meta name="description" content="TrackCheck compares the analytics calls in your code with your tracking plan and the events that actually arrived, on every pull request, in your terminal or from your AI assistant. Free and open source.">
+<link rel="canonical" href="https://trackcheck.sarati.io/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://trackcheck.sarati.io/">
+<meta property="og:title" content="Sarati TrackCheck">
+<meta property="og:description" content="Catch tracking drift before it breaks your dashboards. Checks the analytics calls in your code against your tracking plan and real event data.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232b59c3'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11.5' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<!--email_off-->
+<header><a class="brand" href="/">Sarati TrackCheck</a><nav><a href="/how-it-works">How it works</a><a href="https://github.com/saratihq/engineer-your-data-mcp">GitHub</a><a class="button" href="#install">Install</a></nav></header>
+<main>
+<section class="hero">
+<div class="hero-text">
+<h1>Catch tracking drift before it breaks your dashboards</h1>
+<p class="sub">TrackCheck reads the analytics calls in your code and compares them with your tracking plan and the events that actually arrived. On every pull request, in your terminal, or from your AI assistant.</p>
+<p class="cta-row"><a class="button" href="#install">Add it to your repo</a><a class="ghost" href="/how-it-works">How it works</a></p>
+<p class="small muted">Free and open source (MIT). Runs on your machine or in your CI and sends nothing to us.</p>
+</div>
+<figure class="shot">
+<figcaption class="small muted">What the GitHub Action comments on a pull request (a made-up project, shortened)</figcaption>
+<div class="pr">
+<div class="pr-bar"><b>github-actions</b> commented on <b>Add team invites #128</b></div>
+<div class="pr-body">
+<p class="note small">Only findings this pull request adds are listed; those already on <code>main</code> are left out.</p>
+<p class="pr-title"><strong>Tracking audit</strong></p>
+<p class="summary"><strong>1 error, 1 warning, 1 info</strong> · 3 new since baseline (5 already known) · 14 call sites (11 distinct events, 0 unresolved) · 12 planned events</p>
+<ul>
+<li><span class="tag bad">Error</span><code>count</code> on <code>Invite Sent</code> is sent as string (1 call site), but the plan expects a number. <strong>Fix:</strong> Send <code>count</code> as a number.<span class="where">web/src/features/team/invite.ts:40</span></li>
+<li><span class="tag warn">Warning</span><code>Invite Resent</code> is sent from 1 call site but is not in the tracking plan. <strong>Fix:</strong> Add <code>Invite Resent</code> to the tracking plan, or remove the calls if the event is not needed.<span class="where">web/src/features/team/resend.ts:18</span></li>
+<li><span class="tag">Info</span><code>Sign Up Completed</code> (1 call site) and <code>Signup Completed</code> (1 call site) differ only in case, spacing or punctuation, so one event is likely tracked under 2 names.<span class="where">web/src/pages/signup.tsx:60</span></li>
+</ul>
+</div>
+</div>
+</figure>
+</section>
+
+<section id="how" class="layer">
+<h2>How it works</h2>
+<ol class="steps" role="list">
+<li><strong>Point it at your code</strong><span><code>audit init</code> writes a config that scans your repo. No tracking plan needed to start.</span></li>
+<li><strong>Add your plan and data</strong><span>Optional: a YAML tracking plan or an export from Avo, Segment Protocols, Amplitude or Mixpanel, and raw event exports.</span></li>
+<li><strong>Get the findings</strong><span>Each with its call sites, the evidence and a fix: in your terminal, on pull requests, or in your assistant.</span></li>
+</ol>
+</section>
+
+<section class="layer">
+<h2>What it catches</h2>
+<p class="muted">Code drifts from the plan one pull request at a time. Nobody notices until a chart goes flat.</p>
+<ul class="cards" role="list">
+<li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6M9 14h6"/></svg><strong>Unplanned events</strong><span>Code sends an event the plan doesn’t define, or one it marks deprecated.</span><span class="needs">Needs a plan</span></li>
+<li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 14h6"/></svg><strong>Planned events nobody sends</strong><span>An event in the plan that no call site in your code sends.</span><span class="needs">Needs a plan</span></li>
+<li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H7a2 2 0 0 0-2 2v4l-2 2 2 2v4a2 2 0 0 0 2 2h1"/><path d="M16 4h1a2 2 0 0 1 2 2v4l2 2-2 2v4a2 2 0 0 1-2 2h-1"/></svg><strong>Wrong properties</strong><span>A required property left out, a number sent as a string, a value the plan doesn’t allow.</span><span class="needs">Needs a plan</span></li>
+<li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/></svg><strong>Events that never arrive</strong><span>Planned events missing from your exported data, and events arriving that no code sends.</span><span class="needs">Needs event data (and a plan, for planned events)</span></li>
+<li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg><strong>Type drift in real data</strong><span>A property that arrives as a string in most events and a number in some, or, when your plan marks it required, goes missing.</span><span class="needs">Needs event data</span></li>
+<li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V5h16v2"/><path d="M9 19h6"/><path d="M12 5v14"/></svg><strong>Naming drift</strong><span>Near-duplicate names, names that break your style, and names it can’t work out.</span><span class="needs">Code only</span></li>
+</ul>
+</section>
+
+<section class="layer works">
+<h2>Fits the code you already have</h2>
+<p class="muted">Most teams call their own wrapper, not the SDK. TrackCheck follows wrappers across files, classes and hooks, resolves event names kept in constants, and finds events posted to your own analytics endpoint. When it can’t connect one, the report names it, with the line to add to the config.</p>
+<h3>SDKs it recognizes without configuration</h3>
+<ul class="chips" role="list"><li>PostHog</li><li>Segment</li><li>RudderStack</li><li>Mixpanel</li><li>Amplitude</li><li>Google Analytics 4</li><li>Google Tag Manager</li><li>Heap</li><li>Firebase</li><li>Snowplow</li><li>Braze</li><li>Vercel Analytics</li></ul>
+<h3>Code</h3>
+<p class="muted">JavaScript and TypeScript, including JSX, TSX, Vue and Svelte. Files in other languages are counted, not read, so you know what was left out.</p>
+<h3>Plans and data</h3>
+<p class="muted">A YAML tracking plan kept in your repo, or an Avo, Segment Protocols, Amplitude Data or Mixpanel Lexicon export (beta). Raw event exports from Mixpanel, Amplitude, PostHog and Segment, or any CSV, JSON or Parquet table with one row per event (beta).</p>
+</section>
+
+<section id="install" class="layer band">
+<h2>Add it</h2>
+<div class="tabs" role="group" aria-label="Where to run it">
+<input type="radio" name="where" id="t-cli" checked><label for="t-cli">Command line</label>
+<input type="radio" name="where" id="t-action"><label for="t-action">GitHub Action</label>
+<input type="radio" name="where" id="t-claude-code"><label for="t-claude-code">Claude Code</label>
+<input type="radio" name="where" id="t-cursor"><label for="t-cursor">Cursor</label>
+<input type="radio" name="where" id="t-vscode"><label for="t-vscode">VS Code</label>
+<input type="radio" name="where" id="t-desktop"><label for="t-desktop">Claude Desktop</label>
+<input type="radio" name="where" id="t-other"><label for="t-other">Others</label>
+<div class="panel p-cli"><p>In your repo:</p><pre class="cmd"><code>npx @sarati/trackcheck audit init</code></pre><pre class="cmd"><code>npx @sarati/trackcheck audit</code></pre><p class="small muted">The first writes a commented <code>tracking.config.yaml</code>; the second prints the report. <code>--format sarif</code> or <code>json</code> for tools, <code>--baseline</code> to fail only on new findings.</p></div>
+<div class="panel p-action"><p>Commit the config <code>audit init</code> wrote, then add <code>.github/workflows/tracking.yml</code>:</p><pre class="cmd"><code>name: Tracking audit
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  security-events: write   # code scanning annotations
+  pull-requests: write     # the pull request comment
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: saratihq/engineer-your-data-mcp@v0</code></pre><p class="small muted">On pull requests it reports only the findings the pull request adds, when it can audit the base branch. Pushes report every finding: to adopt it in code that already has some, see <a href="#faq">Questions</a>.</p></div>
+<div class="panel p-claude-code"><pre class="cmd"><code>claude mcp add sarati-trackcheck -- npx -y @sarati/trackcheck --workspace /path/to/your/repo</code></pre></div>
+<div class="panel p-cursor"><p>Add to <code>~/.cursor/mcp.json</code>:</p><pre class="cmd"><code>{
+  &quot;mcpServers&quot;: {
+    &quot;sarati-trackcheck&quot;: {
+      &quot;type&quot;: &quot;stdio&quot;,
+      &quot;command&quot;: &quot;npx&quot;,
+      &quot;args&quot;: [&quot;-y&quot;, &quot;@sarati/trackcheck&quot;, &quot;--workspace&quot;, &quot;/path/to/your/repo&quot;]
+    }
+  }
+}</code></pre></div>
+<div class="panel p-vscode"><pre class="cmd"><code>code --add-mcp &#39;{&quot;name&quot;:&quot;sarati-trackcheck&quot;,&quot;type&quot;:&quot;stdio&quot;,&quot;command&quot;:&quot;npx&quot;,&quot;args&quot;:[&quot;-y&quot;,&quot;@sarati/trackcheck&quot;,&quot;--workspace&quot;,&quot;/path/to/your/repo&quot;]}&#39;</code></pre><p class="small muted">Then choose Agent mode in Copilot Chat.</p></div>
+<div class="panel p-desktop"><p>Settings › Developer › Edit Config, then restart:</p><pre class="cmd"><code>{
+  &quot;mcpServers&quot;: {
+    &quot;sarati-trackcheck&quot;: {
+      &quot;command&quot;: &quot;npx&quot;,
+      &quot;args&quot;: [&quot;-y&quot;, &quot;@sarati/trackcheck&quot;, &quot;--workspace&quot;, &quot;/path/to/your/repo&quot;]
+    }
+  }
+}</code></pre></div>
+<div class="panel p-other"><p>Codex:</p><pre class="cmd"><code>codex mcp add sarati-trackcheck -- npx -y @sarati/trackcheck --workspace /path/to/your/repo</code></pre><p>Most other MCP clients:</p><pre class="cmd"><code>{
+  &quot;mcpServers&quot;: {
+    &quot;sarati-trackcheck&quot;: {
+      &quot;command&quot;: &quot;npx&quot;,
+      &quot;args&quot;: [&quot;-y&quot;, &quot;@sarati/trackcheck&quot;, &quot;--workspace&quot;, &quot;/path/to/your/repo&quot;]
+    }
+  }
+}</code></pre></div>
+</div>
+<p class="small muted">Needs Node.js 22 or later. In your assistant, the workspace is the only folder TrackCheck can read or write: your repo, or a folder holding several repos and the config. <a href="https://github.com/saratihq/engineer-your-data-mcp/blob/main/ts/README.md">Full documentation</a></p>
+<p class="then">Then ask your assistant:</p>
+<p class="ask">“Audit our tracking against the plan and fix the errors in the code.”</p>
+</section>
+
+<section id="faq" class="layer">
+<h2>Questions</h2>
+<details class="faq"><summary>Does it send my code or data anywhere?</summary><p>Not to us: there’s no account and no API key. The audit makes no network calls, parses your code as text and never runs or installs anything from it. From an AI assistant, what TrackCheck’s tools return (findings, file paths, code expressions, event and property names, capped query results) goes into your conversation, which your assistant sends to its model provider, and its <code>fetch_api_data</code> tool sends requests to the HTTP APIs you or your assistant name. The GitHub Action installs its build dependencies from npm and talks to GitHub to post its comment and code scanning results. <a href="/how-it-works#network">What each part sends, and where</a>.</p></details>
+<details class="faq"><summary>Do I need a tracking plan?</summary><p>No. Code alone finds naming drift, near-duplicate names and names it can’t resolve. Add a plan to catch unplanned events and wrong properties, and exported events to see what actually arrived.</p></details>
+<details class="faq"><summary>How accurate is it?</summary><p>On open-source repos labelled by hand before TrackCheck ever ran on them, a first run with no configuration found 63.0% of the tracking calls, and every call it reported in the labelled files was real. Declaring the wrappers its report suggests raised that to 90.4%. <a href="/how-it-works#accuracy">The numbers and what they leave out</a>.</p></details>
+<details class="faq"><summary>Will it fail CI on every problem we already have?</summary><p>Not on pull requests: the GitHub Action audits the base branch with its own config and fails only on errors the pull request adds. Some runs see every finding: pushes to <code>main</code>, the pull request that first adds <code>tracking.config.yaml</code>, and a pull request whose base branch can’t be audited (the job says why). A pull request that adds a plan or turns on a rule is compared with the base branch’s config too, so what the new checks find in existing code counts as new.</p><p>To adopt it in code that already has errors, set <code>fail-on: never</code> until they’re fixed. Or commit a baseline (<code>npx @sarati/trackcheck audit --format json --out tracking-baseline.json</code>) and use it on pushes only, with <code>baseline: ${{ github.event_name == &#39;push&#39; &amp;&amp; &#39;tracking-baseline.json&#39; || &#39;auto&#39; }}</code>: a baseline path on pull requests replaces the comparison with the base branch. On the command line, <code>--baseline</code> leaves out what the file lists.</p></details>
+<details class="faq"><summary>Which languages does it read?</summary><p>JavaScript and TypeScript, including JSX, TSX, Vue and Svelte components. Mobile and backend code in other languages (Swift, Kotlin, Python, …) is not read yet; the report counts those files so a thin result is never silent.</p></details>
+<details class="faq"><summary>What does it cost?</summary><p>Nothing. It’s open source under the MIT license, <a href="https://github.com/saratihq/engineer-your-data-mcp">on GitHub</a>.</p></details>
+</section>
+<p class="cta small muted">A plan format or SDK it doesn’t read yet? <a href="/contact">Write to us</a> or <a href="https://github.com/saratihq/engineer-your-data-mcp/issues">open an issue</a>.</p>
+</main>
+<footer><span>Sarati TrackCheck · MIT license · Contact: trackcheck@sarati.io</span><nav><a href="/how-it-works">How it works</a><a href="https://github.com/saratihq/engineer-your-data-mcp">GitHub</a><a href="/contact">Contact</a></nav></footer>
+<!--/email_off-->
+</body>
+</html>

@@ -1,0 +1,32 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.sarati/trackcheck",
+  "title": "Sarati TrackCheck",
+  "description": "Checks analytics tracking in your code against your tracking plan and event data.",
+  "websiteUrl": "https://trackcheck.sarati.io",
+  "repository": {
+    "url": "https://github.com/saratihq/engineer-your-data-mcp",
+    "source": "github",
+    "subfolder": "ts"
+  },
+  "version": "0.3.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@sarati/trackcheck",
+      "version": "0.3.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "WORKSPACE_PATH",
+          "description": "Absolute path of the only folder the server may read and write, such as /path/to/your/repo: your data, or a folder holding your repos and tracking.config.yaml",
+          "isRequired": true,
+          "isSecret": false,
+          "format": "string"
+        }
+      ]
+    }
+  ]
+}

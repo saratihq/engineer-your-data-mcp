@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { UserError } from "../../engine/workspace.js";
+import { RUN } from "../../version.js";
 import type { AuditReport, Finding } from "../types.js";
 import { parseReport } from "./input.js";
 
@@ -86,7 +87,7 @@ function baselineReport(value: unknown): AuditReport {
   if (missing >= 0) {
     throw new UserError(
       `Invalid baseline: findings[${missing}] has no fingerprint, so the report was written by an older version. ` +
-        "Write a new baseline with `engineer-your-data audit --format json`.",
+        `Write a new baseline with \`${RUN} audit --format json\`.`,
     );
   }
   return previous;

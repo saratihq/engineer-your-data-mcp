@@ -1,4 +1,4 @@
-name: Tracking audit (engineer-your-data)
+name: Sarati TrackCheck
 description: Check product analytics tracking in code against the tracking plan and exported events. Annotates findings and comments on pull requests.
 branding:
   icon: activity
@@ -6,7 +6,7 @@ branding:
 
 inputs:
   config:
-    description: Path to the audit config, relative to the repository root. Create one with `npx engineer-your-data audit init`.
+    description: Path to the audit config, relative to the repository root. Create one with `npx @sarati/trackcheck audit init`.
     default: tracking.config.yaml
   fail-on:
     description: "Fail when a finding is at least this severe: error, warning or never."
@@ -33,13 +33,13 @@ inputs:
     default: auto
   version:
     description: >-
-      engineer-your-data version to run from npm, e.g. 0.3.0. Leave empty (the default) to build and run the
+      @sarati/trackcheck version to run from npm, e.g. 0.3.0. Leave empty (the default) to build and run the
       audit from this action's own source, at the ref in `uses:`, which needs no npm release. Pin a ref or a
       version for reproducible results.
     default: ""
   cli-path:
     description: >-
-      Path of an engineer-your-data CLI already built in the workspace (its dist/cli.js, with its node_modules
+      Path of a TrackCheck CLI already built in the workspace (its dist/cli.js, with its node_modules
       installed), to audit with instead of the action's source or an npm version, e.g. ts/dist/cli.js to test a
       change to the audit itself. Relative to the working directory. Can't be combined with version.
     default: ""
@@ -148,18 +148,18 @@ runs:
           cli="$(cd -- "$(dirname -- "$CLI_PATH")" && pwd)/$(basename -- "$CLI_PATH")"
           label="the CLI at $CLI_PATH"
         elif [ -n "$VERSION" ]; then
-          prefix=$(mktemp -d "$RUNNER_TEMP/engineer-your-data.XXXXXX")
-          if ! npm install --prefix "$prefix" --no-save --no-package-lock --no-audit --no-fund --loglevel=error "engineer-your-data@$VERSION" < /dev/null; then
-            echo "::error title=Tracking audit::Could not install engineer-your-data@$VERSION from npm (see the output above). Check that this version is published, or leave version empty to run the action's source."
+          prefix=$(mktemp -d "$RUNNER_TEMP/trackcheck.XXXXXX")
+          if ! npm install --prefix "$prefix" --no-save --no-package-lock --no-audit --no-fund --loglevel=error "@sarati/trackcheck@$VERSION" < /dev/null; then
+            echo "::error title=Tracking audit::Could not install @sarati/trackcheck@$VERSION from npm (see the output above). Check that this version is published, or leave version empty to run the action's source."
             exit 2
           fi
-          package="$prefix/node_modules/engineer-your-data"
-          if ! bin=$(node -e 'const { bin } = require(process.argv[1]); process.stdout.write(typeof bin === "string" ? bin : bin["engineer-your-data"])' "$package/package.json"); then
-            echo "::error title=Tracking audit::engineer-your-data@$VERSION from npm has no engineer-your-data command."
+          package="$prefix/node_modules/@sarati/trackcheck"
+          if ! bin=$(node -e 'const { bin } = require(process.argv[1]); process.stdout.write(typeof bin === "string" ? bin : bin["trackcheck"])' "$package/package.json"); then
+            echo "::error title=Tracking audit::@sarati/trackcheck@$VERSION from npm has no trackcheck command."
             exit 2
           fi
           cli="$package/$bin"
-          label="engineer-your-data@$VERSION from npm"
+          label="@sarati/trackcheck@$VERSION from npm"
         else
           cli="$GITHUB_ACTION_PATH/ts/dist/cli.js"
           label="the action's source"
@@ -453,7 +453,7 @@ runs:
         set -e
         if [ "$code" -lt 2 ] && { [ ! -s "$out/report.md" ] || [ ! -s "$out/report.sarif" ]; }; then
           # A version without the audit command starts the MCP server instead and exits 0 on EOF.
-          echo "::error title=Tracking audit::The audit from $CLI_LABEL exited with code $code without writing a report. Check that it has the audit command (engineer-your-data 0.3.0 or later), or leave version empty to run the action's source."
+          echo "::error title=Tracking audit::The audit from $CLI_LABEL exited with code $code without writing a report. Check that it has the audit command (TrackCheck 0.3.0 or later), or leave version empty to run the action's source."
           code=2
         elif [ "$code" -ge 2 ]; then
           echo "::error title=Tracking audit::The audit could not run (exit code $code). See the error above."
@@ -540,7 +540,7 @@ runs:
         fi
         # One marker per config, so runs with different configs keep separate comments.
         # Only characters that are safe inside the jq string and the HTML comment.
-        marker="<!-- engineer-your-data:tracking-audit config=$(printf '%s' "$CONFIG" | tr -c 'A-Za-z0-9._/-' '_') -->"
+        marker="<!-- trackcheck:tracking-audit config=$(printf '%s' "$CONFIG" | tr -c 'A-Za-z0-9._/-' '_') -->"
         body="$(dirname "$REPORT")/comment.md"
         err="$(dirname "$REPORT")/gh.err"
         # One comment per pull request and config, found by its hidden marker and updated in place on each run.

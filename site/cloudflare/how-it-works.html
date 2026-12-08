@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>How it works · Sarati TrackCheck</title>
+<meta name="description" content="How TrackCheck finds tracking calls in code, compares them with your tracking plan and event data, and how accurate it is.">
+<link rel="canonical" href="https://trackcheck.sarati.io/how-it-works">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232b59c3'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11.5' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<!--email_off-->
+<header><a class="brand" href="/">Sarati TrackCheck</a><nav><a href="/how-it-works">How it works</a><a href="https://github.com/saratihq/engineer-your-data-mcp">GitHub</a><a class="button" href="/#install">Install</a></nav></header>
+<main>
+<h1>How it works</h1>
+<p class="lede">TrackCheck reads up to three things and reports where they disagree: the tracking calls in your code, your tracking plan, and the events your analytics tools received.</p>
+
+<h2>1. The calls in your code</h2>
+<p>Files are parsed as text and never run, so nothing in your repos is executed or installed. In a git checkout, TrackCheck reads the files git tracks (and untracked ones <code>.gitignore</code> doesn’t exclude). It skips dependencies, build output, minified bundles, vendored third-party code, files over 1 MB and, unless you ask for them, tests, which often send fake events.</p>
+<p>It reads JavaScript and TypeScript (<code>.js</code>, <code>.jsx</code>, <code>.mjs</code>, <code>.cjs</code>, <code>.ts</code>, <code>.tsx</code>, <code>.mts</code>, <code>.cts</code>), and the script and markup of Vue and Svelte components. Calls to these SDKs are recognized by import, or by the global their browser snippet installs:</p>
+<div class="table"><table>
+<thead><tr><th>Destination</th><th>Calls</th></tr></thead>
+<tbody>
+<tr><td>PostHog</td><td><code>capture(name, properties)</code>, and the server SDK’s <code>capture({ event, properties })</code></td></tr>
+<tr><td>Segment, RudderStack</td><td><code>track(name, properties)</code>, and the server SDKs’ <code>track({ event, properties })</code></td></tr>
+<tr><td>Mixpanel, Heap, Vercel Analytics</td><td><code>track(name, properties)</code></td></tr>
+<tr><td>Amplitude</td><td><code>track</code>, <code>logEvent</code>, and <code>track({ event_type, event_properties })</code></td></tr>
+<tr><td>Google Analytics 4</td><td><code>gtag("event", name, params)</code>, <code>ReactGA.event(name, params)</code></td></tr>
+<tr><td>Google Tag Manager</td><td><code>dataLayer.push({ event: name, … })</code>, except GTM’s own <code>gtm.*</code> events</td></tr>
+<tr><td>Firebase</td><td><code>logEvent(analytics, name, params)</code>, and React Native’s <code>analytics().logEvent(name, params)</code></td></tr>
+<tr><td>Snowplow</td><td>Structured events, named by their action, and self-describing events, named by their schema</td></tr>
+<tr><td>Braze</td><td><code>logCustomEvent(name, properties)</code></td></tr>
+</tbody></table></div>
+<p><strong>Wrappers.</strong> Most codebases call their own function (<code>telemetry.track</code>, a <code>useTrack()</code> hook) rather than the SDK. TrackCheck follows which functions pass their arguments on to an SDK call, across files, classes, hooks and factories, and through registries of handlers, and reports the wrapper’s callers as the call sites, where the names and properties are written.</p>
+<p><strong>Event names.</strong> Names are resolved through imported constants, enums, <code>as const</code> objects and path aliases, so <code>EVENTS.SIGNED_UP</code> counts as the string it holds. A conditional name whose branches are all known (<code>isNew ? "Item Created" : "Item Updated"</code>) counts as each of its names. A name that can’t be worked out without running the code is reported as unresolved, never guessed.</p>
+<p><strong>Your own endpoint.</strong> A <code>fetch</code>, <code>sendBeacon</code> or axios-style request that posts an event name to a URL with an <code>analytics</code>, <code>telemetry</code>, <code>track</code> or <code>tracking</code> path segment counts as tracking too.</p>
+<p><strong>Candidate wrappers.</strong> Calls that look like tracking but reach no SDK TrackCheck knows are listed in the report with the number of call sites, an example, and the config entry that would include them. Review one before adding it: a function named <code>track</code> is not always analytics.</p>
+
+<h2>2. Your tracking plan</h2>
+<p>The plan is optional. It can be a YAML file kept next to the code and reviewed in pull requests:</p>
+<pre><code>events:
+  - name: Signup Completed
+    properties:
+      - { name: plan, type: string, required: true, enum: [free, pro] }
+      - { name: referrer, type: string }
+  - name: Workflow Shared
+    status: deprecated</code></pre>
+<p>or an export from Avo, Segment Protocols, Amplitude Data or Mixpanel Lexicon. The vendor exports are in beta: each is read from the vendor’s documented format and tested on sample exports, not yet on many real workspaces. The format is detected from the file.</p>
+
+<h2>3. Your event data</h2>
+<p>Also optional: raw event exports from Mixpanel, Amplitude, PostHog or Segment, or any table with one row per event, as JSON, CSV or Parquet (compressed or not). They are read on your machine with a sandboxed DuckDB engine and summed up per event and property. Properties the vendor adds to every event, and identify calls stored as events, are left out so they aren’t reported as drift. A property counts as drifting once a different type, or a required property going missing, reaches 1% of the event’s arrivals and 10 events; both thresholds can be changed. These layouts are in beta: they follow each vendor’s documented export and are tested on synthetic exports.</p>
+
+<h2>The rules</h2>
+<p>Each finding comes from one rule, with the call sites, the evidence and a suggested fix. Any rule can be turned off or given another severity.</p>
+<div class="table"><table>
+<thead><tr><th>Finding</th><th>Severity</th><th>Needs</th></tr></thead>
+<tbody>
+<tr><td>A call leaves out a property the plan marks required</td><td><span class="bad">error</span></td><td>plan</td></tr>
+<tr><td>A value written in the code has the wrong type, is outside the planned values, or is null where required</td><td><span class="bad">error</span></td><td>plan</td></tr>
+<tr><td>Code sends an event the plan doesn’t define</td><td><span class="warn">warning</span></td><td>plan</td></tr>
+<tr><td>Code sends, or a destination still receives, an event the plan deprecates</td><td><span class="warn">warning</span></td><td>plan</td></tr>
+<tr><td>No call site sends an active planned event</td><td><span class="warn">warning</span></td><td>plan</td></tr>
+<tr><td>A call sends a property the plan doesn’t define for that event</td><td><span class="warn">warning</span></td><td>plan</td></tr>
+<tr><td>A planned event never arrived at a destination</td><td><span class="warn">warning</span></td><td>plan, data</td></tr>
+<tr><td>An event arrives but no call site sends it (events SDKs collect on their own, such as page views, excepted)</td><td><span class="warn">warning</span></td><td>data</td></tr>
+<tr><td>A property arrives with mixed or unexpected types, or a required one arrives missing</td><td><span class="warn">warning</span></td><td>data</td></tr>
+<tr><td>A name breaks the naming style (configured, or the one most names in the repo use)</td><td>info</td><td>code</td></tr>
+<tr><td>Names that look like one event, such as <code>Signup Completed</code> and <code>Sign Up Completed</code></td><td>info</td><td>code</td></tr>
+<tr><td>Call sites of one event send different properties (off by default)</td><td>info</td><td>code</td></tr>
+<tr><td>A name that can’t be determined without running the code</td><td>info</td><td>code</td></tr>
+</tbody></table></div>
+<p>The command exits with 1 when a finding reaches the severity you fail on (errors, by default), so CI can stop a pull request. Known findings can be left out with an <code>ignore</code> entry that keeps its reason, a <code>tracking-audit-ignore</code> comment on a call, or a baseline: a report from an earlier run whose findings no longer count. Findings are matched by a fingerprint of the rule, event, property and destination, never line numbers, so code shifting in a file, or a call moving to another file, doesn’t make old findings new. The one exception is a name that can’t be determined, which is tied to its call’s file. Every report counts what was left out, so a quiet report stays explainable.</p>
+
+<h2>What wasn’t checked</h2>
+<p>A thin report should never look like a clean one. Each report says, per repo: the files scanned, the call sites and wrappers found, files in languages TrackCheck doesn’t read (counted by extension), files that failed to parse, analytics packages imported with no recognized call, and candidate wrappers. When no tracking call is found at all, the report opens with a warning that nothing in code was checked.</p>
+
+<h2 id="accuracy">Accuracy</h2>
+<p>Accuracy is measured, not assumed: an evaluation harness runs TrackCheck over pinned commits of open-source codebases and compares its results with call sites labelled by hand.</p>
+<div class="table"><table>
+<thead><tr><th>Repos</th><th class="num">Labelled calls</th><th class="num">First run</th><th class="num">With wrappers declared</th><th class="num">Precision (first run)</th></tr></thead>
+<tbody>
+<tr><td><strong>Blind:</strong> papermark, lobehub, mattermost</td><td class="num">146</td><td class="num"><strong>63.0%</strong></td><td class="num">90.4%</td><td class="num">100.0%</td></tr>
+<tr><td>Held out, then used for tuning: budibase, cal.diy, formbricks</td><td class="num">155</td><td class="num">96.8%</td><td class="num">96.8%</td><td class="num">100.0%</td></tr>
+<tr><td>Development: n8n, Appsmith, Hoppscotch, Langfuse, Chatwoot, Documenso, Infisical</td><td class="num">516</td><td class="num">86.6%</td><td class="num">99.0%</td><td class="num">99.8%</td></tr>
+<tr><td>All 13</td><td class="num">817</td><td class="num">84.3%</td><td class="num">97.1%</td><td class="num">99.9%</td></tr>
+</tbody></table></div>
+<p><strong>First run</strong> is the share of labelled calls found with no configuration, as right after <code>audit init</code>. <strong>With wrappers declared</strong> adds the wrapper entries the report suggests. <strong>Precision</strong> is the share of reported calls that are real; with wrappers declared it is 96.4% on the blind set and 99.1% across all 13 repos, because some calls are then reported at their callers rather than where they were labelled. Every call found, with or without declared wrappers, was given the right event name.</p>
+<p>The blind row is the number to quote: those repos were labelled, and the labels committed, before TrackCheck ever ran on them, and nothing has been tuned on them since. Its first-run recall is low because one repo sends every event through its vendor’s own analytics package, which TrackCheck doesn’t know: the first run finds none of those calls and names the package’s functions as candidate wrappers instead.</p>
+<p>What the numbers don’t cover:</p>
+<ul>
+<li>Code in other languages. It isn’t read, and isn’t in the labels.</li>
+<li>Files nobody labelled. In most repos a sample of files is labelled; calls in other files aren’t scored.</li>
+<li>The plan and data rules. These repos publish no tracking plan or event exports, so those rules are covered by tests on made-up fixtures only.</li>
+<li>A small blind set: its recall rests on two repos with 146 calls between them.</li>
+<li>Your codebase. A handful of open-source repos can’t cover every way of wrapping an SDK. Check the candidate wrappers and silent imports in your own report.</li>
+</ul>
+<p class="small muted">Measured with the extractor at commit 18d9598. The <a href="https://github.com/saratihq/engineer-your-data-mcp/blob/main/ts/eval/README.md">evaluation harness</a> reproduces it.</p>
+
+<h2 id="network">What it sends, and where</h2>
+<ul>
+<li><strong>The command line</strong> makes no network calls once <code>npx</code> has downloaded it from npm. It reads the repos, plan and exports its config names, and writes only the reports you ask for. Its DuckDB engine runs without extensions, so reading exports downloads nothing.</li>
+<li><strong>The GitHub Action</strong> builds TrackCheck from its own source with packages from npm, uploads findings to GitHub code scanning where the repository has it, and posts its comment. It never fails a run because a comment couldn’t be posted.</li>
+<li><strong>The MCP server</strong> can only read and write inside the workspace folder you give it; the SQL your assistant writes can’t reach files outside it. On first start it downloads DuckDB’s Excel extension once, from DuckDB. Its <code>fetch_api_data</code> tool calls the HTTP APIs you or your assistant name, with credentials read from environment variables. What its tools return goes into your conversation, which your assistant sends to its model provider.</li>
+</ul>
+<p>Nothing is sent to Sarati. There is no account and no API key.</p>
+
+<aside class="cta">
+<h2>Try it on your repo</h2>
+<p><a href="/#install">Add TrackCheck</a> in a minute, or read the <a href="https://github.com/saratihq/engineer-your-data-mcp/blob/main/ts/README.md">full documentation</a>.</p>
+</aside>
+</main>
+<footer><span>Sarati TrackCheck · MIT license · Contact: trackcheck@sarati.io</span><nav><a href="/how-it-works">How it works</a><a href="https://github.com/saratihq/engineer-your-data-mcp">GitHub</a><a href="/contact">Contact</a></nav></footer>
+<!--/email_off-->
+</body>
+</html>

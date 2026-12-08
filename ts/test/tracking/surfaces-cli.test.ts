@@ -107,7 +107,7 @@ describe("audit with a baseline", () => {
     const dir = await p.create({ ...CONFIG, "not-json.json": "{", "not-report.json": JSON.stringify({ findings: [{ severity: "error" }] }) });
     const cases: [string, RegExp][] = [
       ["missing.json", /^error: Baseline file not found: .*missing\.json\n$/],
-      ["not-json.json", /^error: Baseline .*not-json\.json is not JSON .*a baseline is a report written by `engineer-your-data audit --format json`/],
+      ["not-json.json", /^error: Baseline .*not-json\.json is not JSON .*a baseline is a report written by `npx @sarati\/trackcheck audit --format json`/],
       ["not-report.json", /^error: Invalid baseline .*not-report\.json: .*findings\[0\]\.rule: .*\(expected a JSON report or a list of fingerprints\)/],
     ];
     for (const [file, message] of cases) {
@@ -345,7 +345,7 @@ describe("audit calls", () => {
     const csv = await run(["calls", "--format", "csv"], fakeDeps([], { calls: CALLS }).deps, dir);
     expect(csv.stdout).toBe(callsToCsv(CALLS));
     const none = await run(["calls", "--config", "nope.yaml"], fakeDeps().deps, dir);
-    expect(none).toMatchObject({ code: 2, stderr: "error: No audit config at nope.yaml. Create one with: engineer-your-data audit init\n" });
+    expect(none).toMatchObject({ code: 2, stderr: "error: No audit config at nope.yaml. Create one with: npx @sarati/trackcheck audit init --config nope.yaml\n" });
   });
 
   it("groups through buildInventory for library use", () => {
@@ -405,9 +405,9 @@ describe.runIf(existsSync(CLI))("server arguments", () => {
   ])("exits 2 on %j with the usage and the command probably meant", (argv, message, meant) => {
     const result = cli(argv);
     expect(result).toMatchObject({ code: 2, stdout: "" });
-    expect(result.stderr).toContain(`engineer-your-data: ${message}`);
-    expect(result.stderr).toContain(`\nDid you mean: engineer-your-data ${meant}?\n`);
-    expect(result.stderr).toMatch(/^Usage: engineer-your-data \[--workspace <dir>\]/m);
+    expect(result.stderr).toContain(`trackcheck: ${message}`);
+    expect(result.stderr).toContain(`\nDid you mean: npx @sarati/trackcheck ${meant}?\n`);
+    expect(result.stderr).toMatch(/^Usage: trackcheck \[--workspace <dir>\]/m);
   });
 
   it.each([
@@ -419,14 +419,14 @@ describe.runIf(existsSync(CLI))("server arguments", () => {
   ])("exits 2 on %j without guessing", (argv, message) => {
     const result = cli(argv);
     expect(result).toMatchObject({ code: 2, stdout: "" });
-    expect(result.stderr).toContain(`engineer-your-data: ${message}`);
+    expect(result.stderr).toContain(`trackcheck: ${message}`);
     expect(result.stderr).not.toContain("Did you mean");
     expect(result.stderr).toContain("Usage: ");
   });
 
   it("prints help and the version", () => {
     expect(cli(["--help"])).toMatchObject({ code: 0, stdout: expect.stringContaining("--memory-limit <size>") });
-    expect(cli(["-h"]).stdout).toContain("Usage: engineer-your-data [--workspace <dir>]");
+    expect(cli(["-h"]).stdout).toContain("Usage: trackcheck [--workspace <dir>]");
     expect(cli(["--version"])).toMatchObject({ code: 0, stdout: `${VERSION}\n` });
   });
 
