@@ -398,6 +398,10 @@ describe.runIf(existsSync(CLI))("server arguments", () => {
     [["--memory=4GB"], "unknown option --memory", "--memory-limit=4GB"],
     [["--confg", "c.yaml"], "unknown option --confg", "audit --config c.yaml"],
     [["--workspace", "my data", "--hlep"], "unknown option --hlep", "--workspace 'my data' --help"],
+    // An --option=value with a space in its value is one argument, not a command line to split.
+    [["--config=My Project/c.yaml"], "--config is an option of the audit command", "audit '--config=My Project/c.yaml'"],
+    [["--confg=my dir/c.yaml"], "unknown option --confg", "audit '--config=my dir/c.yaml'"],
+    [["--format=json --out r.json"], "'--format=json --out r.json' is one argument", "audit --format=json --out r.json"],
     // The server's flags and the audit command, written the other way round.
     [["help"], "unknown command 'help'", "--help"],
     [["version"], "unknown command 'version'", "--version"],
