@@ -3,6 +3,7 @@ File operations tools for reading, writing, and managing files.
 """
 
 import json
+import os
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
 import pandas as pd
@@ -11,6 +12,7 @@ from .base import BaseTool
 from src.utils.logging import mcp_logger
 from src.utils.decorators import log_execution_time
 from src.utils.helpers import detect_encoding, format_bytes
+from src.utils.workspace import check_pattern, is_inside, resolve_in_workspace, workspace_root
 
 
 class ReadFileTool(BaseTool):
@@ -29,7 +31,7 @@ class ReadFileTool(BaseTool):
             "properties": {
                 "file_path": {
                     "type": "string",
-                    "description": "Path to the file to read",
+                    "description": "Path to the file to read (relative to the workspace, or absolute inside it)",
                 },
                 "file_type": {
                     "type": "string",
@@ -60,8 +62,7 @@ class ReadFileTool(BaseTool):
         file_type = kwargs.get("file_type", "auto")
         options = kwargs.get("options") or {}
 
-        # Use utils for validation
-        file_path = Path(file_path_str)
+        file_path = resolve_in_workspace(file_path_str)
 
         if not file_path.exists():
             raise FileNotFoundError(f"File not found: {file_path}")
@@ -185,6 +186,14 @@ class ReadFileTool(BaseTool):
 class WriteFileTool(BaseTool):
     """Tool for writing data to various file formats."""
 
+    # File name suffixes write_file accepts for each type
+    SUFFIXES = {
+        "csv": {".csv", ".tsv", ".txt"},
+        "json": {".json"},
+        "parquet": {".parquet", ".pq"},
+        "excel": {".xlsx", ".xls"},
+    }
+
     @property
     def name(self) -> str:
         return "write_file"
@@ -198,7 +207,7 @@ class WriteFileTool(BaseTool):
             "properties": {
                 "file_path": {
                     "type": "string",
-                    "description": "Path where the file will be written",
+                    "description": "Path where the file will be written (relative to the workspace, or absolute inside it)",
                 },
                 "data": {
                     "type": ["array", "object"],
@@ -235,14 +244,23 @@ class WriteFileTool(BaseTool):
         file_type = kwargs.get("file_type", "auto")
         options = kwargs.get("options") or {}
 
-        file_path = Path(file_path_str)
-
-        # Create directory if it doesn't exist
-        file_path.parent.mkdir(parents=True, exist_ok=True)
+        file_path = resolve_in_workspace(file_path_str)
 
         # Auto-detect file type if needed
         if file_type == "auto":
             file_type = self._detect_file_type(file_path)
+
+        # Only data files: a .py or .pth file written here could run as code
+        allowed = self.SUFFIXES.get(file_type)
+        if allowed is None:
+            raise ValueError(f"Unsupported file type: {file_type}")
+        if file_path.suffix.lower() not in allowed:
+            raise ValueError(
+                f"A {file_type} file must end in {', '.join(sorted(allowed))}: {file_path.name}"
+            )
+
+        # Create directory if it doesn't exist
+        file_path.parent.mkdir(parents=True, exist_ok=True)
 
         # Write file based on type
         try:
@@ -327,12 +345,12 @@ class ListFilesTool(BaseTool):
             "properties": {
                 "directory": {
                     "type": "string",
-                    "description": "Directory path to list files from",
+                    "description": "Directory to list files from (relative to the workspace, or absolute inside it); defaults to the workspace itself",
                     "default": ".",
                 },
                 "pattern": {
                     "type": "string",
-                    "description": "File pattern to match (e.g., '*.csv', '*.json')",
+                    "description": "File pattern to match, relative to the directory (e.g., '*.csv', 'sub/*.json'); it may not contain '..' or be absolute",
                 },
                 "recursive": {
                     "type": "boolean",
@@ -358,14 +376,15 @@ class ListFilesTool(BaseTool):
 
     async def execute(self, **kwargs) -> Dict[str, Any]:
         """Execute the list files operation."""
-        directory = kwargs.get("directory", ".")
+        directory = kwargs.get("directory") or "."
         pattern = kwargs.get("pattern")
         recursive = kwargs.get("recursive", False)
         include_hidden = kwargs.get("include_hidden", False)
         min_size = kwargs.get("min_size")
         max_size = kwargs.get("max_size")
 
-        directory_path = Path(directory)
+        directory_path = resolve_in_workspace(directory)
+        root = workspace_root()
 
         if not directory_path.exists():
             raise FileNotFoundError(f"Directory not found: {directory}")
@@ -374,7 +393,7 @@ class ListFilesTool(BaseTool):
             raise ValueError(f"Path is not a directory: {directory}")
 
         files = []
-        search_pattern = pattern or "*"
+        search_pattern = check_pattern(pattern or "*")
 
         try:
             if recursive:
@@ -384,6 +403,9 @@ class ListFilesTool(BaseTool):
 
             for file_path in file_paths:
                 if not file_path.is_file():
+                    continue
+                # Skip anything that resolves outside the workspace, such as a symlink pointing out
+                if not is_inside(root, os.path.realpath(file_path)):
                     continue
 
                 # Skip hidden files if not requested
@@ -445,7 +467,7 @@ class FileInfoTool(BaseTool):
             "properties": {
                 "file_path": {
                     "type": "string",
-                    "description": "Path to the file to analyze",
+                    "description": "Path to the file to analyze (relative to the workspace, or absolute inside it)",
                 },
                 "include_preview": {
                     "type": "boolean",
@@ -470,7 +492,7 @@ class FileInfoTool(BaseTool):
         include_preview = kwargs.get("include_preview", True)
         preview_lines = kwargs.get("preview_lines", 5)
 
-        file_path = Path(file_path_str)
+        file_path = resolve_in_workspace(file_path_str)
 
         if not file_path.exists():
             raise FileNotFoundError(f"File not found: {file_path}")

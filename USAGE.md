@@ -8,7 +8,7 @@
 pip install engineer-your-data
 ```
 
-That's it! No cloning repos, no virtual environments needed.
+That's it! No cloning repos, no virtual environments needed. (With [uv](https://docs.astral.sh/uv/) you can skip this step: use `"command": "uvx"` and `"args": ["engineer-your-data"]` below.)
 
 ### Step 2: Configure Claude Desktop
 
@@ -22,11 +22,7 @@ That's it! No cloning repos, no virtual environments needed.
 {
   "mcpServers": {
     "engineer-your-data": {
-      "command": "python3",
-      "args": [
-        "-m",
-        "src"
-      ],
+      "command": "engineer-your-data",
       "env": {
         "WORKSPACE_PATH": "~/Documents"
       }
@@ -35,7 +31,7 @@ That's it! No cloning repos, no virtual environments needed.
 }
 ```
 
-**Change the WORKSPACE_PATH** to wherever you keep your data files.
+**Change the WORKSPACE_PATH** to wherever you keep your data files. The file tools can only read and write inside it.
 
 ### Step 3: Restart Claude Desktop
 
@@ -61,14 +57,13 @@ Generate a data quality report for that file
 
 ## Common Issues
 
-### "spawn python3 ENOENT" Error
+### "spawn engineer-your-data ENOENT" Error
 
-Your system doesn't have `python3`. Try finding your Python path:
+Claude Desktop can't find the command. Find its full path:
 
 ```bash
-which python3
-# or
-which python
+which engineer-your-data
+# on Windows: where engineer-your-data
 ```
 
 Then use the full path in your config:
@@ -77,8 +72,7 @@ Then use the full path in your config:
 {
   "mcpServers": {
     "engineer-your-data": {
-      "command": "/usr/bin/python3",
-      "args": ["-m", "src"],
+      "command": "/full/path/to/engineer-your-data",
       "env": {
         "WORKSPACE_PATH": "~/Documents"
       }
@@ -95,13 +89,15 @@ Make sure you installed the package:
 pip install --upgrade engineer-your-data
 ```
 
-If using a virtual environment, use the full path to that Python:
+If using a virtual environment, use the command from that environment:
 
 ```json
 {
-  "command": "/path/to/your/venv/bin/python3"
+  "command": "/path/to/your/venv/bin/engineer-your-data"
 }
 ```
+
+Don't use `python -m src` as the command: it puts the current folder first on Python's import path, so a file in your workspace could run as code.
 
 ### Still Not Working?
 

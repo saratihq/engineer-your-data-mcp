@@ -4,11 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "engineer-your-data"
-version = "0.1.3"
+version = "0.1.4"
 description = "MCP server for data engineering and business intelligence operations"
 authors = [{name = "Huzaifa Shaikh", email = "190477365+eghuzefa@users.noreply.github.com"}]
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 license = {text = "MIT"}
 keywords = [
     "mcp",
@@ -28,17 +28,17 @@ classifiers = [
     "Intended Audience :: Science/Research",
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Topic :: Software Development :: Libraries :: Python Modules",
     "Topic :: Scientific/Engineering :: Information Analysis",
 ]
 
 dependencies = [
-    "mcp>=1.0.0",
-    "pandas>=2.0.0",
+    "mcp>=1.0.0,<2",  # mcp 2 removed the Server decorators this server uses
+    "pandas>=2.0.0,<3",  # pandas 3 changes string handling that clean_data relies on
     "numpy>=1.24.0",
     "scikit-learn>=1.3.0",
     "matplotlib>=3.7.0",
@@ -56,6 +56,7 @@ dev = [
     "pytest>=7.4.0",
     "pytest-asyncio>=0.21.0",
     "aioresponses>=0.7.0",
+    "aiohttp<3.14",  # aioresponses 0.7.9 cannot mock aiohttp 3.14 responses yet
     "black>=25.9.0",
     "flake8>=6.0.0",
     "pytest-cov>=4.1.0",

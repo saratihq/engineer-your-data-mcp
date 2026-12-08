@@ -6,7 +6,7 @@ We welcome contributions from data engineers and BI professionals! This guide he
 
 1. **Fork and clone** the repository
 2. **Install dependencies**: `pip install -e .`
-3. **Run tests**: `python -m pytest` (ensure all 161 tests pass)
+3. **Run tests**: `python -m pytest` (ensure all tests pass)
 4. **Create a branch** for your feature/fix
 
 ## Development Guidelines
