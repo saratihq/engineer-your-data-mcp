@@ -1,6 +1,6 @@
 {
   "name": "@sarati/trackcheck",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Checks product analytics tracking in your code against your tracking plan and event data, from the command line, CI or your AI assistant (MCP). Includes a sandboxed local DuckDB engine for data work.",
   "keywords": [
     "tracking-plan",
@@ -45,7 +45,7 @@
     "docs"
   ],
   "engines": {
-    "node": ">=22"
+    "node": ">=22.12"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

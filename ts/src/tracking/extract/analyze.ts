@@ -38,7 +38,23 @@ import {
   type Val,
 } from "./values.js";
 
-const RAW_TRANSFER = rawTransferSupported();
+/**
+ * Raw transfer hands the AST over in a shared buffer instead of as JSON: the same AST, about twice as fast.
+ * oxc-parser reports it supported on any 64-bit Node 22, but loads it with require() of an ES module, which Node
+ * 22.0-22.11 allows only behind a flag, so every parse would throw and no file would be read. It is used only once a
+ * first parse with it has worked.
+ */
+const RAW_TRANSFER = ((): boolean => {
+  if (!rawTransferSupported()) return false;
+  // Not an inline literal: the option is missing from oxc-parser's ParserOptions type (parseSource spreads it in).
+  const options = { preserveParens: false, experimentalRawTransfer: true };
+  try {
+    parseSync("probe.js", "0", options);
+    return true;
+  } catch {
+    return false;
+  }
+})();
 
 export interface FileRef {
   repo: string;
@@ -149,8 +165,7 @@ const parseErrors = (result: ParseResult) => result.errors.filter((e) => e.sever
 function parseSource(filename: string, code: string, commonjs: boolean): ParseResult {
   // JSX in .js files is common (Create React App, Next.js pages); JSX is a superset of JS for parsing.
   const lang = /\.[cm]?js$/.test(filename) ? "jsx" : undefined;
-  // Raw transfer hands the AST over in a shared buffer instead of as JSON: the same AST, about twice as fast.
-  const parse = (sourceType: "unambiguous" | "commonjs") =>
+  const parse =(sourceType: "unambiguous" | "commonjs") =>
     parseSync(filename, code, { preserveParens: false, sourceType, ...(lang && { lang }), ...(RAW_TRANSFER && { experimentalRawTransfer: true }) });
   const result = parse("unambiguous");
   if (!commonjs || !parseErrors(result).length) return result;

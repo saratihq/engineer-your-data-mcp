@@ -4,7 +4,7 @@
 
 [`@sarati/trackcheck`](https://www.npmjs.com/package/@sarati/trackcheck) checks product analytics tracking: a **tracking audit** compares the tracking calls in your code with your tracking plan and the events your analytics tools actually received, from the command line, in CI or from your AI assistant. Its **MCP server** also gives AI assistants (Claude, Cursor, VS Code and others) a sandboxed local DuckDB engine for profiling, quality checks, SQL and charts over your data files. Website: [trackcheck.sarati.io](https://trackcheck.sarati.io).
 
-Both run on your machine. The audit parses your code as text and never executes or installs anything from it; the MCP server can only read and write inside the folder you give it. Requires Node.js 22 or later.
+Both run on your machine. The audit parses your code as text and never executes or installs anything from it; the MCP server can only read and write inside the folder you give it. Requires Node.js 22.12 or later.
 
 ## Tracking audit
 
@@ -65,7 +65,7 @@ jobs:
           baseline: auto                 # auto | none | path to a JSON report
           comment: true
           upload-sarif: auto             # auto | true | false
-          # version: 0.3.0               # run this npm release instead of the action's own source
+          # version: 0.3.1               # run this npm release instead of the action's own source
 ```
 
 `baseline: auto` audits the pull request's base commit too and reports and fails only on findings that are new; on pushes every finding is reported. `upload-sarif: auto` uploads to code scanning when the repository has it and otherwise skips the upload with a notice instead of failing.

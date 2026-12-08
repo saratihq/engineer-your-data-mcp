@@ -160,7 +160,7 @@ async function main(argv: string[]): Promise<void> {
     args = parseServerArgs(argv);
   } catch (err) {
     if (!(err instanceof UsageError)) throw err;
-    const meant = err.meant ? `Did you mean: ${RUN} ${err.meant.map(shellQuote).join(" ")}?\n` : "";
+    const meant = err.meant ? `Did you mean: ${RUN} ${err.meant.map(shellQuote).join(" ")}\n` : "";
     process.stderr.write(`trackcheck: ${err.message}.\n${meant}${USAGE}Run \`${RUN} --help\` for details.\n`);
     process.exitCode = 2;
     return;
