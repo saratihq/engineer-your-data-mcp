@@ -1,6 +1,6 @@
 # trackcheck.sarati.io
 
-The product site of Sarati TrackCheck: static pages in `cloudflare/`, served by Cloudflare Pages (project `trackcheck`, direct upload) at `https://trackcheck.sarati.io`. It keeps the rules of the Sarati AgentReady site (`agentready.sarati.io`), no scripts of its own and a strict Content-Security-Policy, with a look of its own: three overlapping circles for the code, the tracking plan and the data, the three things an audit compares.
+The product site of Sarati TrackCheck: static pages in `cloudflare/`, served by Cloudflare Pages (project `trackcheck`, direct upload) at `https://trackcheck.sarati.io`. It follows the rules of the Sarati AgentReady site (`agentready.sarati.io`), no scripts of its own and a strict Content-Security-Policy, except that its CSP lets Cloudflare's Web Analytics beacon run, which AgentReady's blocks. It has a look of its own: three overlapping circles for the code, the tracking plan and the data, the three things an audit compares.
 
 - `cloudflare/` is exactly what is uploaded. Pages serves `how-it-works.html` at `/how-it-works`, applies `_headers` and `_redirects`, and serves `404.html` for unknown paths.
 - The CSS is one file, `style.css`, so the CSP allows styles from the site itself only (`style-src 'self'`), with no inline styles.
@@ -23,7 +23,7 @@ The `sarati.io` zone also serves the Sarati website and AgentReady, so zone-wide
 
 - DNS: `trackcheck` is a proxied CNAME to the project's `pages.dev` address, attached as a custom domain of the project.
 - A configuration rule for `http.host eq "trackcheck.sarati.io"` turns Email Obfuscation and Rocket Loader off. The zone has Email Obfuscation on, and the pages' CSP blocks Cloudflare's decoder script, so the contact address would otherwise show as "[email protected]". The pages also carry `<!--email_off-->` markers.
-- Web Analytics is on for the zone with automatic setup, so Cloudflare adds its beacon script to every page here. The CSP allows that and nothing more: the script from `static.cloudflareinsights.com` (`script-src`), and its reports (`connect-src`), which go to `/cdn-cgi/rum` on this host, or to `cloudflareinsights.com` when the beacon's settings carry no version. Without these the CSP blocks the beacon, and the host shows no visits.
+- Web Analytics is on for the zone with automatic setup, so Cloudflare adds its beacon script to every page here. For it, the CSP adds only the beacon's hosts: scripts from `static.cloudflareinsights.com` (`script-src`), and requests to this host and to `cloudflareinsights.com` (`connect-src`), where its reports go: `/cdn-cgi/rum` on this host, or `cloudflareinsights.com` when the beacon's settings carry no version. Without these the CSP blocks the beacon, and the host shows no visits. To narrow `script-src` to a path, use `https://static.cloudflareinsights.com/beacon.min.js/` with the trailing slash: the injected script's address continues past `beacon.min.js/`, so the path without the slash, as Cloudflare's FAQ gives it, blocks the beacon.
 - Always Use HTTPS is on for the zone. Before adding a zone-wide rule, check it against this host, or limit it to its own host.
 
 ## Before changing a claim
