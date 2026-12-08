@@ -1,6 +1,6 @@
 # trackcheck.sarati.io
 
-The product site of Sarati TrackCheck: static pages in `cloudflare/`, served by Cloudflare Pages (project `trackcheck`, direct upload) at `https://trackcheck.sarati.io`. It keeps the rules of the Sarati AgentReady site (`agentready.sarati.io`), no scripts and a strict Content-Security-Policy, with a look of its own: three overlapping circles for the code, the tracking plan and the data, the three things an audit compares.
+The product site of Sarati TrackCheck: static pages in `cloudflare/`, served by Cloudflare Pages (project `trackcheck`, direct upload) at `https://trackcheck.sarati.io`. It keeps the rules of the Sarati AgentReady site (`agentready.sarati.io`), no scripts of its own and a strict Content-Security-Policy, with a look of its own: three overlapping circles for the code, the tracking plan and the data, the three things an audit compares.
 
 - `cloudflare/` is exactly what is uploaded. Pages serves `how-it-works.html` at `/how-it-works`, applies `_headers` and `_redirects`, and serves `404.html` for unknown paths.
 - The CSS is one file, `style.css`, so the CSP allows styles from the site itself only (`style-src 'self'`), with no inline styles.
@@ -22,6 +22,7 @@ The `sarati.io` zone also serves the Sarati website and AgentReady, so zone-wide
 
 - DNS: `trackcheck` is a proxied CNAME to the project's `pages.dev` address, attached as a custom domain of the project.
 - A configuration rule for `http.host eq "trackcheck.sarati.io"` turns Email Obfuscation and Rocket Loader off. The zone has Email Obfuscation on, and the pages' CSP blocks Cloudflare's decoder script, so the contact address would otherwise show as "[email protected]". The pages also carry `<!--email_off-->` markers.
+- Web Analytics is on for the zone with automatic setup, so Cloudflare adds its beacon script to every page here. The CSP allows that and nothing more: the script from `static.cloudflareinsights.com` (`script-src`), and its reports (`connect-src`), which go to `/cdn-cgi/rum` on this host, or to `cloudflareinsights.com` when the beacon's settings carry no version. Without these the CSP blocks the beacon, and the host shows no visits.
 - Always Use HTTPS is on for the zone. Before adding a zone-wide rule, check it against this host, or limit it to its own host.
 
 ## Before changing a claim
