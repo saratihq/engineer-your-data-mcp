@@ -1,6 +1,6 @@
 # trackcheck.sarati.io
 
-The product site of Sarati TrackCheck: static pages in `cloudflare/`, served by Cloudflare Pages (project `trackcheck`, direct upload) at `https://trackcheck.sarati.io`. It follows the Sarati AgentReady site (`agentready.sarati.io`): no scripts, a strict Content-Security-Policy, and its look.
+The product site of Sarati TrackCheck: static pages in `cloudflare/`, served by Cloudflare Pages (project `trackcheck`, direct upload) at `https://trackcheck.sarati.io`. It keeps the rules of the Sarati AgentReady site (`agentready.sarati.io`), no scripts and a strict Content-Security-Policy, with a look of its own: three overlapping circles for the code, the tracking plan and the data, the three things an audit compares.
 
 - `cloudflare/` is exactly what is uploaded. Pages serves `how-it-works.html` at `/how-it-works`, applies `_headers` and `_redirects`, and serves `404.html` for unknown paths.
 - The CSS is one file, `style.css`, so the CSP allows styles from the site itself only (`style-src 'self'`), with no inline styles.
