@@ -4,6 +4,7 @@ The product site of Sarati TrackCheck: static pages in `cloudflare/`, served by 
 
 - `cloudflare/` is exactly what is uploaded. Pages serves `how-it-works.html` at `/how-it-works`, applies `_headers` and `_redirects`, and serves `404.html` for unknown paths.
 - The CSS is one file, `style.css`, so the CSP allows styles from the site itself only (`style-src 'self'`), with no inline styles.
+- The CSP is set twice: in `_headers`, and in a `<meta http-equiv>` tag on each page, which also covers previews served without `_headers`. Browsers enforce both, so change them together (the meta tag can't carry `frame-ancestors`).
 - The pages use root-relative links (`/style.css`, `/how-it-works`), so preview them through a server that maps clean URLs, such as `npx serve site/cloudflare`, not by opening the files.
 
 ## Deploying
